@@ -91,7 +91,7 @@ export function SharingBoard({ selected, used, onRoll, disabled, remaining, phas
         })}</tr>)}</tbody>
     </table>
     <p className="sharing-status" role="status">{complete ? '모든 질문을 함께 나눴어요!' : phase === 'rolling' ? '주사위를 굴리는 중이에요.' : phase === 'row' ? `세로 ${selected?.row}칸` : selected ? `세로 ${selected.row} · 가로 ${selected.column}${selected.hidden ? ' · 히든 질문 발견!' : ''}` : remaining ? `열리지 않은 질문 ${remaining}개` : '열 수 있는 질문을 모두 나눴어요.'}</p>
-    {complete && <p>함께해서 감사린~</p>}
+    {complete && <p>함께해서 고마워요!</p>}
   </section>
 }
 

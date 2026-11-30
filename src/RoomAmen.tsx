@@ -5,7 +5,7 @@ import { boardById } from './sharing-board'
 import type { Card, Room } from './game'
 
 export const cardSignals: Record<Card, Cue> = {
-  grateful: { cast: ['thanks'], line: '감사린~' }, word: { cast: ['word'], line: '영의 양식 드실게요~' },
+  grateful: { cast: ['thanks'], line: '오늘의 고마운 순간을 나눠 봐요~' }, word: { cast: ['word'], line: '영의 양식 드실게요~' },
   blessing: { cast: ['thanks'], line: '오늘도 축복합니다!' }, prayer: { cast: ['shalom'], line: '잠깐! 기도했나요?', pose: 'still' },
   open: { cast: ['amen'], line: '무슨 이야기 할 거예양?' }, practice: { cast: ['grow'], line: '이제 삶에서 실천할 시간!' },
   partner: { cast: ['gospel'], line: '함께 복음을 전해요!' },

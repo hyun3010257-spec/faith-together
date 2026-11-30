@@ -20,7 +20,7 @@ const locations = ['upper-start', 'upper-end', 'lower-start', 'lower-end', 'near
 let lastAppearance = -Infinity
 let lastLine = ''
 let previousJoke = ''
-const reactionsAfter = { amen: '안 웃었양...?', thanks: '웃어주셔서 감사린~', grow: '다음 개그도 쑥쑥 자라겠죠?', gospel: '그럼 이만 헤엄쳐 갈게요!', shalom: '아재개그도 인내가 필요합니다.', word: '다음 쪽에 새 개그를 준비할게요.' } as const
+const reactionsAfter = { amen: '안 웃었양...?', thanks: '웃어 줘서 고마워요~', grow: '다음 개그도 쑥쑥 자라겠죠?', gospel: '그럼 이만 헤엄쳐 갈게요!', shalom: '아재개그도 인내가 필요합니다.', word: '다음 쪽에 새 개그를 준비할게요.' } as const
 function drawJoke() {
   const joke = take(jokes.filter(item => item.id !== previousJoke))
   previousJoke = joke.id

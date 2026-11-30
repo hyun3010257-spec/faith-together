@@ -8,10 +8,10 @@ import { miniBusy, miniNames, playMini, startMini, type Mini, type MiniCommand, 
 const games = Object.keys(miniNames) as MiniKind[]
 const gameLines = {
   roulette: ['누가 먼저 이야기할까양?', '오늘의 주인공은 바로!'],
-  dice: ['행운보다 감사린~', '어떤 순서든 함께해서 감사해요!'],
+  dice: ['오늘은 주사위도 햇살처럼 반짝이네요!', '어떤 순서든 함께해서 감사해요!'],
   ladder: ['어디로 가게 될까?', '순서가 정해졌어요!'],
   gift: ['어떤 선물이 들어 있을까요?', '두근두근! 순서를 확인해 보세요!'],
-  race: ['준비하시고~ 출발!', '함께 달려줘서 감사린~'],
+  race: ['준비하시고~ 출발!', '함께 달려 줘서 고마워요~'],
 } as const
 const swatches = ['#dac4eb', '#f8d6a8', '#b9dbcf', '#f0b8bc', '#d3e4a3', '#bdd4ec']
 const fresh = () => crypto.randomUUID()

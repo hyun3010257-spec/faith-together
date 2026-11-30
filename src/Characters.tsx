@@ -2,7 +2,7 @@ import type { Mood, Pose } from './AmenArt'
 import { AmenArt } from './AmenArt'
 
 export const characters = {
-  amen: ['아멘이', 'AMEN'], thanks: ['감사린', 'THANKS'], grow: ['새싹이', 'GROW'],
+  amen: ['아멘이', 'AMEN'], thanks: ['햇살이', 'SUNSHINE'], grow: ['새싹이', 'GROW'],
   gospel: ['복음이', 'GOSPEL'], shalom: ['샬롬이', 'SHALOM'], word: ['말씀이', 'WORD'],
 } as const
 export type Character = keyof typeof characters
