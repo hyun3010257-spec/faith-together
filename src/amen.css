@@ -65,3 +65,16 @@
 .rap-lyrics { list-style: none; margin: 8px 0; padding: 0; }
 .rap-lyrics li { padding: 2px 6px; overflow-wrap: anywhere; }
 .rap-lyrics li[data-current="true"] { border-radius: 6px; background: #e7ddfa; color: #513678; font-weight: 750; }
+.stage-visual { display: grid; justify-items: center; flex: none; }
+.stage-count { display: grid; justify-items: center; font-weight: 750; font-size: .72rem; }
+.stage-count .character-art { width: 38px; height: auto; }
+.stage-dancer .rap-performer { animation: stage-step 1.72s ease-in-out 5; }
+.stage-dancer .dance-foot { transform-box: fill-box; transform-origin: center; animation: stage-foot .86s ease-in-out 10 alternate; }
+.stage-dancer .dance-right { animation-direction: alternate-reverse; }
+.stage-dj .stage-record { transform-box: fill-box; transform-origin: center; animation: stage-disc 1.72s linear 5; }
+@keyframes stage-step { 25% { transform: translateX(-6px) rotate(-8deg); } 75% { transform: translateX(6px) rotate(8deg); } }
+@keyframes stage-foot { 50% { transform: translateY(-5px) rotate(-10deg); } }
+@keyframes stage-disc { to { transform: rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) {
+  .stage-dancer .dance-foot, .stage-dj .stage-record { animation: none; }
+}

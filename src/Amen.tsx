@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Laugh, Mic2, X } from 'lucide-react'
+import { Headphones, Laugh, Mic2, Music2, X } from 'lucide-react'
 import { amenGroups, bibleLines, dialogues, jokes } from './amen-data'
 import { CharacterArt, characters, type Character, type CharacterPose } from './Characters'
 import type { Mood } from './AmenArt'
-import { drawRap, RapCard, type RapVerse } from './RapCard'
+import { drawPerformance, StageCard, stageActs, type Performance, type StageAct } from './StageCard'
 import './amen.css'
 export { AmenArt } from './AmenArt'
 
@@ -80,11 +80,11 @@ const directions: Record<AmenEvent, CharacterPose> = {
 export function AmenMascot({ event, token, silent = false, quiet = false }: { event: AmenEvent; token: string; silent?: boolean; quiet?: boolean }) {
   const [enabled, setEnabled] = useState(amenEnabled)
   const [joke, setJoke] = useState<JokeData>()
-  const [rap, setRap] = useState<RapVerse>()
+  const [performance, setPerformance] = useState<Performance>()
   const signal = useMascotCue()
   const blocked = !enabled || silent
-  const latest = useRef({ blocked, cue: signal.cue, joke, rap })
-  latest.current = { blocked, cue: signal.cue, joke, rap }
+  const latest = useRef({ blocked, cue: signal.cue, joke, performance })
+  latest.current = { blocked, cue: signal.cue, joke, performance }
   useEffect(() => {
     const update = () => setEnabled(amenEnabled())
     window.addEventListener(PREF_EVENT, update)
@@ -94,10 +94,10 @@ export function AmenMascot({ event, token, silent = false, quiet = false }: { ev
     if (blocked) { signal.clear(); setJoke(undefined) }
   }, [blocked])
   useEffect(() => {
-    if (blocked || quiet) setRap(undefined)
+    if (blocked || quiet) setPerformance(undefined)
   }, [blocked, quiet])
   useEffect(() => {
-    if (blocked || document.hidden || Date.now() - lastAppearance < 60000 || Math.random() >= .15 || latest.current.joke || latest.current.rap) return
+    if (blocked || document.hidden || Date.now() - lastAppearance < 60000 || Math.random() >= .15 || latest.current.joke || latest.current.performance) return
     const verse = !quiet && Math.random() < .12 ? take(bibleLines) : undefined
     const choice = verse?.text !== lastLine ? verse : undefined
     const dialogue = take(dialogues.filter(value => value.event === event && value.text !== lastLine))
@@ -114,8 +114,8 @@ export function AmenMascot({ event, token, silent = false, quiet = false }: { ev
       window.clearTimeout(timer)
       if (document.hidden) return
       timer = window.setTimeout(() => {
-        if (!latest.current.blocked && !latest.current.cue && !latest.current.joke && !latest.current.rap) {
-          if (Math.random() < .25) setRap(drawRap())
+        if (!latest.current.blocked && !latest.current.cue && !latest.current.joke && !latest.current.performance) {
+          if (Math.random() < .25) setPerformance(drawPerformance())
           else setJoke(drawJoke())
         }
         schedule()
@@ -126,7 +126,7 @@ export function AmenMascot({ event, token, silent = false, quiet = false }: { ev
     return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', schedule) }
   }, [blocked, quiet])
   if (blocked) return null
-  if (rap && !quiet) return <RapCard key={rap[0]} verse={rap} autoClose close={() => setRap(undefined)}/>
+  if (performance && !quiet) return <StageCard key={performance.id} performance={performance} autoClose close={() => setPerformance(undefined)}/>
   if (joke && !quiet) return <aside className="amen-panel place-edge" aria-label="아재개그">
     <Joke key={joke.id} value={joke} onDone={() => {
       setJoke(undefined)
@@ -138,14 +138,21 @@ export function AmenMascot({ event, token, silent = false, quiet = false }: { ev
 }
 export function JokePanel() {
   const [joke, setJoke] = useState<JokeData>()
-  const [rap, setRap] = useState<RapVerse>()
+  const [performance, setPerformance] = useState<Performance>()
+  const icons = { yechan: Mic2, dancer: Music2, dj: Headphones }
+  const acts = Object.keys(stageActs) as StageAct[]
   return <section className="panel amen-jokes">
     <h2>랜덤 아재개그</h2>
     <div className="button-row">
-      <button type="button" className="secondary" onClick={() => { setRap(undefined); setJoke(drawJoke()) }}><Laugh size={17}/> 개그 듣기</button>
-      <button type="button" className="secondary" onClick={() => { setJoke(undefined); setRap(drawRap(rap)) }}><Mic2 size={17}/> 예찬이 랩 보기</button>
+      <button type="button" className="secondary" onClick={() => { setPerformance(undefined); setJoke(drawJoke()) }}><Laugh size={17}/> 개그 듣기</button>
+      {acts.map(act => {
+        const Icon = icons[act]
+        return <button type="button" className="secondary" key={act} onClick={() => { setJoke(undefined); setPerformance(drawPerformance(act, performance)) }}>
+          <Icon size={17}/> {characters[act][0]} {stageActs[act].title} 보기
+        </button>
+      })}
     </div>
     {joke && <Joke key={joke.id} value={joke} onDone={() => setJoke(undefined)}/>}
-    {rap && <RapCard key={rap[0]} verse={rap} close={() => setRap(undefined)}/>}
+    {performance && <StageCard key={performance.id} performance={performance} close={() => setPerformance(undefined)}/>}
   </section>
 }

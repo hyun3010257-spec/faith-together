@@ -154,14 +154,22 @@ try {
   await button(guest, '정답 공개').click()
   await visible(guest.locator('.amen-joke-card em'))
   assert.equal(await host.locator('.amen-joke-card').count(), 0)
-  await button(guest, '예찬이 랩 보기').click()
-  const rap = guest.getByRole('complementary', { name: '예찬이 랩', exact: true })
-  await visible(rap)
-  assert.equal(await rap.locator('.rap-lyrics li').count(), 4)
-  await button(rap, '랩 듣기').click()
-  assert.ok(await button(rap, '랩 듣기').isDisabled())
-  await button(rap, '랩 닫기').click()
-  await rap.waitFor({ state: 'hidden' })
+  for (const [title, play, character] of [
+    ['MC 찬빛 랩', '랩 듣기', 'yechan'],
+    ['린스텝 댄스', '비트에 맞춰 춤추기', 'dancer'],
+    ['DJ 온비트 무대', '비트 틀기', 'dj'],
+  ]) {
+    await button(guest, `${title} 보기`).click()
+    const act = guest.getByRole('complementary', { name: title, exact: true })
+    await visible(act)
+    assert.equal(await act.locator(`.character-${character}`).count(), 1)
+    assert.equal(await act.locator('.rap-lyrics li').count(), 4)
+    await button(act, play).click()
+    await visible(act.getByText('DJ 온비트 · 3', { exact: true }))
+    assert.ok(await button(act, play).isDisabled())
+    await button(act, '공연 닫기').click()
+    await act.waitFor({ state: 'hidden' })
+  }
   await visible(host.getByText('2명 준비', { exact: true }))
   const discovery = page => page.getByText('숨겨진 일곱 번째 카드가 발견되었습니다!', { exact: true })
   await button(guest, '작은 빛').tap()
@@ -311,7 +319,7 @@ try {
   host.once('dialog', dialog => dialog.accept())
   await button(host, '모임 종료').click()
   await visible(observer.getByRole('heading', { name: '함께해 주셔서 감사해요' }))
-  assert.equal(await observer.locator('.amen-goodbye .character-art').count(), 7)
+  assert.equal(await observer.locator('.amen-goodbye .character-art').count(), 9)
   host.once('dialog', dialog => dialog.accept())
   await button(host, '모임방 삭제').click()
   await visible(observer.getByRole('heading', { name: '모임방에 입장할 수 없어요' }))

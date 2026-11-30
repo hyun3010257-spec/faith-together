@@ -59,12 +59,12 @@ export function playChime() {
   note.start(start)
   note.stop(start + .43)
 }
-export function playRapBeat() {
+export function playRapBeat(delay = 0) {
   const context = soundContext()
   if (!context) return
   const gain = context.createGain()
   gain.connect(context.destination)
-  const start = context.currentTime
+  const start = context.currentTime + delay
   for (let step = 0; step < 20; step++) {
     const time = start + step * .43
     const low = step % 4 === 0 || step % 4 === 2

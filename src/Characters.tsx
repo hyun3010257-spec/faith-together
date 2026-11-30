@@ -4,7 +4,7 @@ import { AmenArt } from './AmenArt'
 export const characters = {
   amen: ['아멘이', 'AMEN'], thanks: ['햇살이', 'SUNSHINE'], grow: ['새싹이', 'GROW'],
   gospel: ['복음이', 'GOSPEL'], shalom: ['샬롬이', 'SHALOM'], word: ['말씀이', 'WORD'],
-  yechan: ['예찬이', 'MC YECHAN'],
+  yechan: ['MC 찬빛', 'MC CHANBIT'], dancer: ['린스텝', 'RIN STEP'], dj: ['DJ 온비트', 'DJ ONBEAT'],
 } as const
 export type Character = keyof typeof characters
 export const characterIds = Object.keys(characters) as Character[]
@@ -16,6 +16,8 @@ const shapes = {
   shalom: { body: '#eae0f9', shade: '#c6aee2', ink: '#796696' },
   word: { body: '#f8e2c2', shade: '#dbab74', ink: '#865c39' },
   yechan: { body: '#dcd2f6', shade: '#9d89cd', ink: '#4d3b73' },
+  dancer: { body: '#f6d4e6', shade: '#ca83ad', ink: '#704260' },
+  dj: { body: '#caede5', shade: '#6db1a5', ink: '#315d58' },
 }
 export function CharacterArt({ character, mood = 'calm', pose = 'still', className = '' }:
   { character: Character; mood?: Mood; pose?: CharacterPose; className?: string }) {
@@ -59,6 +61,26 @@ export function CharacterArt({ character, mood = 'calm', pose = 'still', classNa
         <path d="M96 88l10-21" fill="none" strokeWidth="5"/>
         <ellipse cx="108" cy="64" rx="7" ry="6" fill="#f6d89b" transform="rotate(-18 108 64)"/>
         <path d="M114 34v-13l10-3v11m-10 5q-6-2-6 2 0 4 6-2m10-5q-6-2-6 2 0 4 6-2" fill="none"/>
+      </>}
+      {character === 'dancer' && <>
+        <path className="dance-foot dance-left" d="M58 86l-8 14-10 2 1 6 18-1 8-15" fill="#fff1b4"/>
+        <path className="dance-foot dance-right" d="M82 86l8 14 10 2-1 6-18-1-8-15" fill="#fff1b4"/>
+        <path d="M46 71q-12-4-17-17m65 17q12-4 17-17" fill="none" strokeWidth="6"/>
+        <path d="M39 64q0-30 31-30t31 30q0 28-31 28T39 64z"/>
+        <path d="M43 45q13-23 54-3l-2 9q-28-12-50 3z" fill="#fff1b4"/>
+        <path d="M103 28l3 7 7 1-6 4 2 7-6-4-6 4 2-7-6-4 7-1z" fill="#fff1b4" strokeWidth="1.2"/>
+        <path d="M33 80l-8 5m83-6 8 5" fill="none"/>
+      </>}
+      {character === 'dj' && <>
+        <path d="M40 64q0-33 30-33t30 33q0 25-30 25T40 64z"/>
+        <path d="M36 59V50a34 34 0 0 1 68 0v9" fill="none" strokeWidth="6"/>
+        <rect x="29" y="48" width="15" height="24" rx="6" fill="#e1d0fa"/>
+        <rect x="96" y="48" width="15" height="24" rx="6" fill="#e1d0fa"/>
+        <rect x="30" y="80" width="80" height="23" rx="7" fill={shade}/>
+        <g className="stage-record">
+          <ellipse cx="51" cy="91" rx="12" ry="7" fill="#e5daf3"/><path d="m46 89 5 2 4 2" fill="none"/>
+        </g>
+        <path d="M73 86v11m11-11v11m11-11v11m-25-7h6m5 3h6m5-4h6" fill="none" stroke="#244c46"/>
       </>}
       {pose === 'wave' && <g className="amen-hoof"><path d="M101 74q14-7 15-20 1-5 5-4 7 3 3 11-4 14-21 19" fill={shade}/></g>}
       {mood === 'sleepy' ? <path d="M55 59q4 4 8 0m15 0q4 4 8 0" fill="none"/> :
