@@ -104,7 +104,7 @@ try {
   await visible(host.locator('.sharing-board[data-phase="cell"] td[aria-current="true"]'))
   await visible(question(host))
   await visible(host.getByRole('dialog').getByRole('img', { name: /세로 주사위/ }))
-  const hint = host.getByRole('dialog').locator('.board-answer-tip')
+  const hint = host.getByRole('dialog').locator('.board-answer-tip').filter({ hasText: '답변 힌트 보기' })
   assert.equal(await hint.getAttribute('open'), null)
   await hint.getByText('답변 힌트 보기').click()
   await visible(hint.locator('p'))
@@ -175,11 +175,15 @@ try {
   assert.equal(new Set(winnerLabels).size, 1)
   await button(host, '이름 룰렛 돌리기').click()
   await guest.waitForFunction(() => document.querySelector('.board-winner')?.textContent?.includes(' · '))
+  const passNames = await guest.locator('.board-winner').textContent()
   assert.ok(await button(host, '이름 룰렛 돌리기').isDisabled())
   const coordinates = await Promise.all([host, guest, other].map(page => page.locator('.sharing-status').textContent()))
   assert.equal(new Set(coordinates).size, 1)
   assert.equal(await button(guest, '질문 바꾸기').count(), 0)
   await button(host, 'PASS · 질문 건너뛰기').click()
+  const passedGuest = passNames.includes('하늘') ? guest : other
+  await button(passedGuest, '이름 룰렛에 다시 참여').click()
+  await visible(passedGuest.getByText('이름 룰렛에 다시 참여했어요.', { exact: true }))
   await Promise.race([visible(guest.getByText('내 차례', { exact: true })), visible(other.getByText('내 차례', { exact: true }))])
   const active = await guest.getByText('내 차례', { exact: true }).isVisible() ? guest : other
   const observer = active === guest ? other : guest
