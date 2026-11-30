@@ -148,7 +148,12 @@ try {
   for (const page of [host, guest, other]) {
     assert.equal(await page.locator('.sharing-grid td').count(), 36)
     assert.equal(await button(page, '주사위 굴리기').count(), 0)
+    await visible(page.getByRole('heading', { name: '랜덤 아재개그', exact: true }))
   }
+  await button(guest, '개그 듣기').click()
+  await button(guest, '정답 공개').click()
+  await visible(guest.locator('.amen-joke-card em'))
+  assert.equal(await host.locator('.amen-joke-card').count(), 0)
   await visible(host.getByText('2명 준비', { exact: true }))
   const discovery = page => page.getByText('숨겨진 일곱 번째 카드가 발견되었습니다!', { exact: true })
   await button(guest, '작은 빛').tap()
@@ -160,6 +165,7 @@ try {
   await host.evaluate(() => { window.restoreTestRandom = Math.random; Math.random = () => 0 })
   await button(host, '주사위 굴리기').click()
   const first = await sameQuestion([host, guest, other])
+  assert.equal(await button(guest, '개그 듣기').count(), 0)
   for (const page of [host, guest, other]) {
     await visible(page.getByRole('dialog').getByText('✦ 히든 질문 발견!'))
     assert.equal(await page.locator('.sharing-grid td[aria-current="true"]').count(), 1)

@@ -1,4 +1,5 @@
 import { RoomAmen } from './RoomAmen'
+import { JokePanel } from './Amen'
 import { MiniPanel, MiniToggle } from './MiniGames'
 import { miniBusy, type MiniCommand } from './mini-game'
 import { useEffect, useRef, useState } from 'react'
@@ -317,5 +318,6 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
     </section>}
     {host && <Admin code={code} room={room} queue={queue} presence={presence} bank={bank(room, true)} now={now} disabled={!available}
       offlineFor={id => offline.current[id] ? localNow - offline.current[id] : 0} edit={edit} run={run} leave={leave} />}
+    {game.status !== 'ended' && !game.question && !game.event && !game.reflectionUntil && !game.paused && <JokePanel />}
   </>
 }
