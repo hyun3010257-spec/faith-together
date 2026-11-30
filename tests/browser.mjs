@@ -155,18 +155,23 @@ try {
   await visible(guest.locator('.amen-joke-card em'))
   assert.equal(await host.locator('.amen-joke-card').count(), 0)
   for (const [title, play, character] of [
-    ['MC 찬빛 랩', '랩 듣기', 'yechan'],
-    ['린스텝 댄스', '비트에 맞춰 춤추기', 'dancer'],
-    ['DJ 온비트 무대', '비트 틀기', 'dj'],
+    ['MC 찬빛 랩', '랩 듣기', '.character-yechan'],
+    ['린스텝 댄스', '워십 공연 재생', '.idol-dancer'],
+    ['DJ 온비트 무대', '비트 틀기', '.character-dj'],
   ]) {
     await button(guest, `${title} 보기`).click()
     const act = guest.getByRole('complementary', { name: title, exact: true })
     await visible(act)
-    assert.equal(await act.locator(`.character-${character}`).count(), 1)
+    assert.equal(await act.locator(character).count(), 1)
     assert.equal(await act.locator('.rap-lyrics li').count(), 4)
+    assert.equal(await act.getByLabel('곡 선택').locator('option').count(), 8)
+    const firstTrack = await act.getByLabel('곡 선택').inputValue()
+    await button(act, '다른 버전').click()
+    assert.notEqual(await act.getByLabel('곡 선택').inputValue(), firstTrack)
     await button(act, play).click()
     await visible(act.getByText('DJ 온비트 · 3', { exact: true }))
-    assert.ok(await button(act, play).isDisabled())
+    await button(act, '공연 멈추기').click()
+    await visible(button(act, play))
     await button(act, '공연 닫기').click()
     await act.waitFor({ state: 'hidden' })
   }

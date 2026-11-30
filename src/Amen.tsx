@@ -3,7 +3,8 @@ import { Headphones, Laugh, Mic2, Music2, X } from 'lucide-react'
 import { amenGroups, bibleLines, dialogues, jokes } from './amen-data'
 import { CharacterArt, characters, type Character, type CharacterPose } from './Characters'
 import type { Mood } from './AmenArt'
-import { drawPerformance, StageCard, stageActs, type Performance, type StageAct } from './StageCard'
+import { StageCard } from './StageCard'
+import { drawPerformance, stageActs, type Performance, type StageAct } from './stage-music'
 import './amen.css'
 export { AmenArt } from './AmenArt'
 
@@ -126,7 +127,7 @@ export function AmenMascot({ event, token, silent = false, quiet = false }: { ev
     return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', schedule) }
   }, [blocked, quiet])
   if (blocked) return null
-  if (performance && !quiet) return <StageCard key={performance.id} performance={performance} autoClose close={() => setPerformance(undefined)}/>
+  if (performance && !quiet) return <StageCard key={performance.id} performance={performance} change={setPerformance} autoClose close={() => setPerformance(undefined)}/>
   if (joke && !quiet) return <aside className="amen-panel place-edge" aria-label="아재개그">
     <Joke key={joke.id} value={joke} onDone={() => {
       setJoke(undefined)
@@ -153,6 +154,6 @@ export function JokePanel() {
       })}
     </div>
     {joke && <Joke key={joke.id} value={joke} onDone={() => setJoke(undefined)}/>}
-    {performance && <StageCard key={performance.id} performance={performance} close={() => setPerformance(undefined)}/>}
+    {performance && <StageCard key={performance.id} performance={performance} change={setPerformance} close={() => setPerformance(undefined)}/>}
   </section>
 }

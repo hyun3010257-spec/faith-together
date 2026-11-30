@@ -58,23 +58,62 @@
 @media(prefers-reduced-motion:reduce){.amen-art,.amen-hoof,.mini-wheel,.mini-runner,.mini-ladder-path,.mini-box-open svg,.egg-growth>*{animation:none!important;transition:none!important}}
 .home-flow{display:flex;flex-direction:column}.home-flow .place-upper-start,.home-flow .place-upper-end{order:-1}.home-flow .place-footer,.home-flow .place-lower-start,.home-flow .place-lower-end{order:2}.hero .egg-peeking{position:absolute;bottom:0;left:45%;z-index:2}.mini-comment{margin:5px 0 9px;color:var(--green);font-weight:750}.mini-ladder-fish{width:28px}.mini-runner{left:calc((100% - 71px)*var(--race-position))}.mini-dice-value{animation:amen-hop .36s ease-out}.place-near-title .character-grow{filter:drop-shadow(0 0 7px #dcec9a)}
 @media(prefers-reduced-motion:reduce){.mini-dice-value{animation:none}}
-.rap-card { align-items: flex-start; }
-.rap-card .rap-performer { flex: none; animation: amen-hop .86s ease-in-out 10; }
-.rap-card .amen-speech { min-width: 0; }
-.rap-card .amen-speech small { display: block; margin-top: 6px; }
-.rap-lyrics { list-style: none; margin: 8px 0; padding: 0; }
-.rap-lyrics li { padding: 2px 6px; overflow-wrap: anywhere; }
-.rap-lyrics li[data-current="true"] { border-radius: 6px; background: #e7ddfa; color: #513678; font-weight: 750; }
-.stage-visual { display: grid; justify-items: center; flex: none; }
-.stage-count { display: grid; justify-items: center; font-weight: 750; font-size: .72rem; }
-.stage-count .character-art { width: 38px; height: auto; }
-.stage-dancer .rap-performer { animation: stage-step 1.72s ease-in-out 5; }
-.stage-dancer .dance-foot { transform-box: fill-box; transform-origin: center; animation: stage-foot .86s ease-in-out 10 alternate; }
-.stage-dancer .dance-right { animation-direction: alternate-reverse; }
-.stage-dj .stage-record { transform-box: fill-box; transform-origin: center; animation: stage-disc 1.72s linear 5; }
-@keyframes stage-step { 25% { transform: translateX(-6px) rotate(-8deg); } 75% { transform: translateX(6px) rotate(8deg); } }
-@keyframes stage-foot { 50% { transform: translateY(-5px) rotate(-10deg); } }
+.amen-panel.rap-card {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .96fr);
+  align-items: stretch; gap: 0; width: min(100%, 740px); padding: 0; overflow: hidden;
+  color: #eeeaff; background: #19132d; border-color: #514369;
+}
+.stage-visual {
+  min-height: 270px; position: relative; isolation: isolate; display: grid; align-items: end; justify-items: center;
+  padding: 15px; overflow: hidden; background: radial-gradient(ellipse at 53% 21%, color-mix(in srgb, var(--stage-accent) 43%, #1a1136), #24193f 58%, #151228);
+}
+.stage-light {
+  z-index: -1; position: absolute; inset: -10% -15% 0; opacity: .75;
+  background: conic-gradient(from 210deg at 52% 0%, transparent 0 13%, color-mix(in srgb, var(--stage-accent) 27%, transparent) 15% 21%, transparent 25% 31%, #f9e6ff46 33% 39%, transparent 41%),
+    repeating-linear-gradient(0deg, transparent 0 17px, #ffffff10 19px 20px);
+}
+.rap-card[data-playing="true"] .stage-light { animation: stage-lights calc(var(--stage-beat) * 8) ease-in-out infinite alternate; }
+.stage-visual > .rap-performer { width: min(65%, 228px); align-self: center; }
+.stage-visual .idol-dancer { width: min(95%, 269px); height: auto; max-height: 360px; }
+.stage-dancer .stage-visual { min-height: 350px; }
+.stage-info { min-width: 0; display: grid; align-content: center; padding: clamp(14px, 4vw, 27px); gap: 9px; }
+.stage-info h3 { margin: 0; font-size: clamp(1.25rem, 4vw, 1.85rem); line-height: 1.16; }
+.stage-byline { color: var(--stage-accent); font-size: .83rem; font-weight: 800; padding-right: 22px; }
+.stage-byline span { margin-left: .3rem; white-space: nowrap; font-size: .74rem; color: #e9dbfa; }
+.stage-track { display: grid; gap: 3px; font-size: .8rem; }
+.stage-track select { width: 100%; color: #24193e; background: #f2ebfc; }
+.stage-info small { display: block; }
+.stage-controls { flex-wrap: wrap; gap: 7px; }
+.stage-controls .secondary { background: #f2ebfc; color: #302145; border-color: #ddd0f1; }
+.rap-card .stage-close { position: absolute; inset: 7px 7px auto auto; background: #f6ecff; color: #38274e; }
+.rap-lyrics { list-style: none; margin: 0; padding: 0; }
+.rap-lyrics li { padding: 3px 6px; overflow-wrap: anywhere; }
+.rap-lyrics li[data-current="true"] { border-radius: 6px; background: var(--stage-accent); color: #251932; font-weight: 800; }
+.stage-count {
+  position: absolute; bottom: 10px; left: 10px; display: flex; gap: 5px; align-items: center; padding: 4px 8px;
+  border-radius: 8px; background: #211833; color: #fff6df; font-size: .8rem; font-weight: 800;
+}
+.stage-count .character-art { width: 35px; height: auto; }
+.stage-meter { position: absolute; inset: auto 20% 16px; height: 21px; display: flex; gap: 4px; align-items: end; }
+.stage-meter i { background: var(--stage-accent); flex: 1; height: 100%; transform: scaleY(.3); transform-origin: bottom; border-radius: 3px; }
+.stage-dj[data-playing="true"] .stage-meter i { animation: stage-meter calc(var(--stage-beat) * 2) ease-in-out infinite alternate; }
+.stage-yechan[data-playing="true"] .rap-performer { animation: amen-hop calc(var(--stage-beat) * 2) ease-in-out infinite; }
+.stage-dancer[data-playing="true"] .idol-body { animation: stage-step calc(var(--stage-beat) * 8) ease-in-out infinite; transform-origin: center; }
+.stage-dancer[data-playing="true"] :is(.idol-leg, .idol-arm) { transform-box: fill-box; transform-origin: top center; animation: stage-foot calc(var(--stage-beat) * 4) ease-in-out infinite alternate; }
+.stage-dancer[data-playing="true"] :is(.right-leg, .left-arm) { animation-direction: alternate-reverse; }
+.stage-dj[data-playing="true"] .stage-record { transform-box: fill-box; transform-origin: center; animation: stage-disc calc(var(--stage-beat) * 4) linear infinite; }
+@keyframes stage-meter { 50% { transform: scaleY(.95); } }
+@keyframes stage-lights { to { transform: rotate(8deg) scale(1.13); } }
+@keyframes stage-step { 25% { transform: translate(-16px,-3px) rotate(-5deg); } 50% { transform: translateY(-12px); } 75% { transform: translate(16px,-3px) rotate(5deg); } }
+@keyframes stage-foot { 50% { transform: translateY(-3px) rotate(-9deg); } }
 @keyframes stage-disc { to { transform: rotate(360deg); } }
+@media (max-width: 540px) {
+  .amen-panel.rap-card { grid-template-columns: minmax(0, 1fr); }
+  .stage-visual { min-height: 165px; height: 165px; }
+  .stage-dancer .stage-visual { min-height: 250px; height: 250px; }
+  .stage-visual .idol-dancer { height: 100%; width: auto; max-height: 230px; }
+  .stage-visual > .rap-performer { width: 127px; }
+}
 @media(prefers-reduced-motion:reduce) {
-  .stage-dancer .dance-foot, .stage-dj .stage-record { animation: none; }
+  .rap-card *, .rap-card *::before { animation: none !important; }
 }
