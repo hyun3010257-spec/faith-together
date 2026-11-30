@@ -46,7 +46,7 @@ function vocal(context: AudioContext, text: string, pitch: number, length: numbe
   return voice
 }
 
-export function playStageMusic(context: AudioContext, performance: Performance, delay = 3) {
+export function playStageMusic(context: AudioContext, performance: Performance, delay = 0) {
   const { song, act, bpm } = performance
   const beat = 60 / bpm
   const start = context.currentTime + delay

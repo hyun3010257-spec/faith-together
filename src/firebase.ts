@@ -164,6 +164,6 @@ export function trackPresence(code: string, uid: string, receive: (connected: bo
 
 export async function eraseRoom(code: string, room: Room) {
   if (!room.settings.locked || room.game.status !== 'ended') throw new Error('먼저 모임을 종료해 주세요.')
-  const paths = ['rooms', 'joins', 'actions', 'miniRequests', 'presence', 'reactions', 'queue', 'ready']
+  const paths = ['rooms', 'joins', 'actions', 'miniRequests', 'presence', 'reactions', 'queue', 'ready', 'balanceVotes']
   await update(node(''), Object.fromEntries(paths.map(path => [`${path}/${code}`, null])))
 }

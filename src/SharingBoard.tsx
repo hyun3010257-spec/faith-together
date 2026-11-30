@@ -109,9 +109,9 @@ export function BoardQuestion({ cell, text }: { cell: BoardCell; text: string })
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function TurnDialog({ cell, text, dismiss, candidates, winners, onSpin, spinDisabled, progress, children }: {
+export function TurnDialog({ cell, text, dismiss, candidates, winners, onSpin, spinDisabled, progress, openBalance, children }: {
   cell: BoardCell; text?: string; dismiss: () => void; candidates: string[]; winners: string[]
-  onSpin?: () => void; spinDisabled?: boolean; progress?: string; children?: ReactNode
+  onSpin?: () => void; spinDisabled?: boolean; progress?: string; openBalance?: () => void; children?: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [beat, setBeat] = useState(0)
@@ -137,7 +137,10 @@ export function TurnDialog({ cell, text, dismiss, candidates, winners, onSpin, s
   const roster = [...new Set([...candidates, ...winners])]
   const shown = reduced() ? winners : winners.slice(0, revealed)
   return <dialog ref={dialog} className="board-dialog" aria-labelledby="board-dialog-title" onCancel={event => { event.preventDefault(); dismiss() }}>
-    <div className="board-dialog-top"><h2 id="board-dialog-title">이번 차례</h2><button type="button" className="secondary" onClick={dismiss}>판 보기</button></div>
+    <div className="board-dialog-top"><h2 id="board-dialog-title">이번 차례</h2><div className="button-row">
+      {openBalance && <button type="button" className="secondary" onClick={openBalance}>밸런스 게임 열기</button>}
+      <button type="button" className="secondary" onClick={dismiss}>판 보기</button>
+    </div></div>
     <div className="card-position" role="img" aria-label={`세로 주사위 ${cell.row}, 가로 주사위 ${cell.column}`}>
       <div className="coordinate-map" aria-hidden="true">{boardCells.map(c => <i key={c.question.id} className={c === cell ? 'map-selected' : c.row === cell.row || c.column === cell.column ? 'map-line' : ''}/>)}</div>
       <strong>세로 {cell.row} · 가로 {cell.column}　[{cell.row}, {cell.column}]</strong>

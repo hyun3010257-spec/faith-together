@@ -80,6 +80,18 @@ test('rules enforce room isolation, host ownership, turn requests, credit limits
   await assertFails(set(path('second', `${room}/game/invited`), ['host']))
   await assertSucceeds(set(path('second', `${action}/second`), { type: 'invite', next: 'host', rev: 5 }))
   await assertSucceeds(set(path('host', `${action}/second`), null))
+  const balanceId = '00000000-0000-4000-8000-000000000220'
+  const votePath = `balanceVotes/${code}/${balanceId}`
+  await assertSucceeds(set(path('host', `${room}/balance`), { id: balanceId, questionId: 'mountain-sea', used: { 'mountain-sea': true }, open: true }))
+  await assertFails(set(path('outside', `${votePath}/outside`), 'a'))
+  await assertFails(get(path('outside', votePath)))
+  await assertFails(set(path('guest', `${votePath}/second`), 'a'))
+  await assertFails(set(path('guest', `${votePath}/guest`), 'invalid'))
+  await assertSucceeds(set(path('guest', `${votePath}/guest`), 'a'))
+  await assertFails(set(path('guest', `${votePath}/guest`), 'b'))
+  await assertSucceeds(get(path('second', votePath)))
+  await assertSucceeds(set(path('host', `${room}/balance/open`), false))
+  await assertFails(set(path('second', `${votePath}/second`), 'b'))
 
   const miniPath = `miniRequests/${code}`
   const stamp = '00000000-0000-4000-8000-000000000000'

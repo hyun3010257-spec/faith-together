@@ -40,6 +40,9 @@
             ".validate": "newData.hasChildren(['id','startedAt','revealAt']) && newData.child('id').isString() && newData.child('startedAt').isNumber() && newData.child('revealAt').isNumber() && newData.child('revealAt').val() > newData.child('startedAt').val() && newData.child('revealAt').val() <= newData.child('startedAt').val() + 5000 && newData.parent().child('question/id').isString() && newData.parent().child('question/id').val().matches(/^board-[1-6]-[1-6]$/)"
           }
         },
+        "balance": {
+          ".validate": "newData.hasChildren(['id','questionId','used','open']) && newData.child('id').isString() && newData.child('id').val().matches(/^[a-f0-9-]{36}$/) && newData.child('questionId').isString() && newData.child('questionId').val().matches(/^[a-z-]{3,40}$/) && newData.child('open').isBoolean()"
+        },
         "partnerUnlocked": {
           ".write": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists() && root.child('rooms').child($code).child('game/status').val() !== 'ended' && newData.val() === true",
           ".validate": "newData.val() === true"
@@ -156,6 +159,18 @@
           ".validate": "newData.val() === true"
         },
         ".write": "auth != null && root.child('rooms').child($code).child('host').val() === auth.uid && !newData.exists()"
+      }
+    },
+    "balanceVotes": {
+      "$code": {
+        ".read": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists()",
+        ".write": "auth != null && root.child('rooms').child($code).child('host').val() === auth.uid && !newData.exists()",
+        "$round": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('rooms').child($code).child('members').child(auth.uid).exists() && root.child('rooms').child($code).child('game/status').val() !== 'ended' && root.child('rooms').child($code).child('balance/id').val() === $round && root.child('rooms').child($code).child('balance/open').val() === true",
+            ".validate": "newData.val() === 'a' || newData.val() === 'b'"
+          }
+        }
       }
     },
     "miniRequests": {

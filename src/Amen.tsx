@@ -5,6 +5,8 @@ import { CharacterArt, characters, type Character, type CharacterPose } from './
 import type { Mood } from './AmenArt'
 import { StageCard } from './StageCard'
 import { drawPerformance, stageActs, type Performance, type StageAct } from './stage-music'
+import { fetchKoreanVoice, playJokeBeat, startVoice, voiceDuration } from './korean-voice'
+import { soundContext } from './ui'
 import './amen.css'
 export { AmenArt } from './AmenArt'
 
@@ -46,18 +48,66 @@ export function useMascotCue() {
 }
 
 type JokeData = (typeof jokes)[number]
-function Joke({ value, onDone }: { value: JokeData; onDone?: () => void }) {
+function Joke({ value, audio, onDone }: { value: JokeData; audio?: AudioContext; onDone?: () => void }) {
   const [answer, setAnswer] = useState(false)
+  const revealed = useRef(false)
+  const timer = useRef<number>(undefined)
+  const clip = useRef<AudioBuffer>(undefined)
+  const voice = useRef<AudioBufferSourceNode>(undefined)
+  const stopBeat = useRef<() => void>(undefined)
+  const mounted = useRef(false)
+
+  function speak(context: AudioContext, part: number) {
+    if (!clip.current) return
+    voice.current?.stop()
+    voice.current = startVoice(context, clip.current, value.id, part, context.currentTime)
+  }
+  function reveal() {
+    if (revealed.current) return
+    window.clearTimeout(timer.current)
+    revealed.current = true
+    setAnswer(true)
+    if (audio) speak(audio, 1)
+  }
+  function revealOnTap() {
+    reveal()
+    if (audio || stopBeat.current) return
+    const context = soundContext()
+    if (!context) return
+    stopBeat.current = playJokeBeat(context)
+    void fetchKoreanVoice(value.id).then(data => context.decodeAudioData(data.slice(0))).then(buffer => {
+      if (!mounted.current) return
+      clip.current = buffer
+      speak(context, 1)
+    }).catch(() => undefined)
+  }
   useEffect(() => {
-    const timer = window.setTimeout(() => setAnswer(true), 3000)
-    return () => window.clearTimeout(timer)
+    mounted.current = true
+    if (!audio) timer.current = window.setTimeout(reveal, 3000)
+    else {
+      stopBeat.current = playJokeBeat(audio)
+      void fetchKoreanVoice(value.id).then(data => audio.decodeAudioData(data.slice(0))).then(buffer => {
+        if (!mounted.current) return
+        clip.current = buffer
+        speak(audio, revealed.current ? 1 : 0)
+        if (!revealed.current) timer.current = window.setTimeout(reveal, Math.max(3000, voiceDuration(value.id, 0) * 1000 + 140))
+      }).catch(() => {
+        if (mounted.current && !revealed.current) timer.current = window.setTimeout(reveal, 3000)
+      })
+    }
+    return () => {
+      mounted.current = false
+      window.clearTimeout(timer.current)
+      voice.current?.stop()
+      stopBeat.current?.()
+    }
   }, [])
   useEffect(() => {
     if (!answer || !onDone) return
-    const timer = window.setTimeout(onDone, value.durationMs - 3000)
+    const timer = window.setTimeout(onDone, Math.max(value.durationMs - 3000, (voiceDuration(value.id, 1) + .3) * 1000))
     return () => window.clearTimeout(timer)
   }, [answer])
-  return <button type="button" className="amen-joke-card" aria-label={answer ? undefined : '정답 공개'} onClick={() => setAnswer(true)}>
+  return <button type="button" className="amen-joke-card" aria-label={answer ? undefined : '정답 공개'} onClick={revealOnTap}>
     <CharacterArt character={value.character} mood={answer ? 'smile' : value.mood} pose={answer ? 'jump' : value.pose} />
     <span aria-live="polite"><strong>{characters[value.character][0]}</strong><span>{value.question}</span>
       {answer ? <em>{value.answer}</em> : <small>터치해서 정답 공개</small>}</span>
@@ -139,13 +189,14 @@ export function AmenMascot({ event, token, silent = false, quiet = false }: { ev
 }
 export function JokePanel() {
   const [joke, setJoke] = useState<JokeData>()
+  const [jokeAudio, setJokeAudio] = useState<AudioContext>()
   const [performance, setPerformance] = useState<Performance>()
   const icons = { yechan: Mic2, dancer: Music2, dj: Headphones }
   const acts = Object.keys(stageActs) as StageAct[]
   return <section className="panel amen-jokes">
     <h2>랜덤 아재개그</h2>
     <div className="button-row">
-      <button type="button" className="secondary" onClick={() => { setPerformance(undefined); setJoke(drawJoke()) }}><Laugh size={17}/> 개그 듣기</button>
+      <button type="button" className="secondary" onClick={() => { setPerformance(undefined); setJokeAudio(soundContext()); setJoke(drawJoke()) }}><Laugh size={17}/> 개그 듣기</button>
       {acts.map(act => {
         const Icon = icons[act]
         return <button type="button" className="secondary" key={act} onClick={() => { setJoke(undefined); setPerformance(drawPerformance(act, performance)) }}>
@@ -153,7 +204,7 @@ export function JokePanel() {
         </button>
       })}
     </div>
-    {joke && <Joke key={joke.id} value={joke} onDone={() => setJoke(undefined)}/>}
+    {joke && <Joke key={joke.id} value={joke} audio={jokeAudio} onDone={() => setJoke(undefined)}/>}
     {performance && <StageCard key={performance.id} performance={performance} change={setPerformance} close={() => setPerformance(undefined)}/>}
   </section>
 }

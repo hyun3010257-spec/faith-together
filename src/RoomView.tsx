@@ -1,9 +1,11 @@
 import { RoomAmen } from './RoomAmen'
 import { JokePanel } from './Amen'
+import { BalanceDialog } from './BalanceDialog'
+import { nextBalanceRound } from './balance-game'
 import { MiniPanel, MiniToggle } from './MiniGames'
 import { miniBusy, type MiniCommand } from './mini-game'
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, DoorOpen, Play, QrCode, Signal, Sparkles, Users, WifiOff } from 'lucide-react'
+import { Check, Copy, DoorOpen, Play, QrCode, Signal, Sparkles, Users, Waves, WifiOff } from 'lucide-react'
 import QRCode from 'qrcode'
 import { SharingBoard, TurnDialog, useRollPhase } from './SharingBoard'
 import { boardById, topics, type Topic } from './sharing-board'
@@ -24,6 +26,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   const [miniPending, setMiniPending] = useState(false)
   const [dismissedMini, setDismissedMini] = useState<string>()
   const [dismissedQuestion, setDismissedQuestion] = useState<string>()
+  const [balanceVisible, setBalanceVisible] = useState(false)
   const [room, setRoom] = useState<Room>()
   const [admitted, setAdmitted] = useState(false)
   const [membership, setMembership] = useState<Member | null>()
@@ -178,7 +181,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   const invited = game.invited || []
   const candidates = speakerPool(game, roster.filter(([id]) => presence[id]).map(([id]) => id), Object.keys(queue))
   const progress = `나눔 완료 ${roster.filter(([id]) => game.spoken?.[id]).length} / ${roster.length}명`
-  const showQuestion = phase === 'revealed' && !!selectedCell && dismissedQuestion !== selectedCell.question.id
+  const showQuestion = !balanceVisible && phase === 'revealed' && !!selectedCell && dismissedQuestion !== selectedCell.question.id
   const actionDisabled = phase !== 'revealed' || !available || pending || !canAct
   const edit = (apply: (latest: Room) => Room) => run(() => changeRoom(code, apply))
   function act(type: Action['type'], card?: Card, inviteId?: string) {
@@ -205,6 +208,17 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       return { ...latest, game: { ...game, reflectionUntil: game.reflectionUntil ? undefined : at + 60000, rev: game.rev + 1 } }
     })
   }
+  function changeBalance(finish = false) {
+    if (!host || !available) return
+    const id = crypto.randomUUID()
+    const seed = Math.random()
+    const shown = room?.balance
+    void edit(latest => {
+      if (latest.game.status === 'ended' || latest.balance?.id !== shown?.id) return latest
+      if (finish) return latest.balance ? { ...latest, balance: { ...latest.balance, open: false } } : latest
+      return { ...latest, balance: nextBalanceRound(latest.balance, id, seed) }
+    })
+  }
   function respond(kind: number) {
     if (localNow - lastReaction < 2000) return
     setLastReaction(Date.now())
@@ -217,9 +231,12 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   return <>
     <header className="section-head room-heading">
       <div><p className="kicker"><span className={connected ? 'status-dot online' : 'status-dot'} />{connected ? '실시간 모임' : '연결 복구 중'}</p><h1>{room.name}{!room.partnerUnlocked && game.status !== 'ended' && <button type="button" className="egg-room-gold" aria-label="작은 빛" onClick={discoverPartner}><Sparkles size={16}/></button>}</h1></div>
-      <div className="button-row">{game.status !== 'ended' && <MiniToggle open={miniVisible || miniActive || (!!mini && mini.id !== dismissedMini)} onClick={() => {if (mini) setDismissedMini(mini.id); setMiniVisible(!miniVisible)}} />}<span className="badge"><Users size={15} /> {roster.length}명</span>
+      <div className="button-row">{game.status !== 'ended' && <><MiniToggle open={miniVisible || miniActive || (!!mini && mini.id !== dismissedMini)} onClick={() => {if (mini) setDismissedMini(mini.id); setMiniVisible(!miniVisible)}} />
+        <button type="button" className="secondary" onClick={() => setBalanceVisible(true)}><Waves size={17}/> 밸런스 게임</button></>}<span className="badge"><Users size={15} /> {roster.length}명</span>
         <button className="secondary" onClick={leave}><DoorOpen size={17} /> 홈</button></div>
     </header>
+    {balanceVisible && game.status !== 'ended' && <BalanceDialog code={code} uid={uid} round={room.balance} members={members} online={connected}
+      host={host} hostDisabled={!available} next={() => changeBalance()} finish={() => changeBalance(true)} close={() => setBalanceVisible(false)}/>}
     {!connected || (!host && !hostOnline) ? <p className="notice" role="status"><WifiOff size={17} />{!connected ? '인터넷 연결이 복구되면 화면이 갱신돼요.' : '진행자가 다시 연결되면 차례를 이어갈 수 있어요.'}</p> : null}
     {error && <p className="notice" role="alert">{error}</p>}
     {partnerNotice && <p className="notice card-partner egg-unlock-notice" role="status">숨겨진 일곱 번째 카드가 발견되었습니다!</p>}
@@ -284,6 +301,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       {game.question && !selectedCell && <QuestionCard question={game.question}/>}
       {phase === 'revealed' && selectedCell && !showQuestion && <button className="secondary" onClick={() => setDismissedQuestion(undefined)}>이번 질문 다시 보기</button>}
       {showQuestion && selectedCell && <TurnDialog key={selectedCell.question.id} cell={selectedCell} text={game.question?.text}
+        openBalance={() => setBalanceVisible(true)}
         dismiss={() => setDismissedQuestion(selectedCell.question.id)} candidates={candidates.map(id => members[id].name)} progress={progress}
         winners={invited.map(id => members[id]?.name || '연결이 끊긴 참여자')}
         onSpin={isMine ? () => act('spin') : undefined}

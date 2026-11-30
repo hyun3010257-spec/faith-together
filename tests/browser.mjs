@@ -69,7 +69,7 @@ async function homeSurprises(host) {
   await button(host, '정답 공개').click()
   await visible(host.locator('.amen-joke-card em'))
   await button(host, '개그 듣기').click()
-  await host.locator('.amen-joke-card em').waitFor({ state: 'visible', timeout: 4200 })
+  await host.locator('.amen-joke-card em').waitFor({ state: 'visible', timeout: 6500 })
   await host.getByRole('button', { name: /홈으로/ }).click()
 }
 async function idleSurprises() {
@@ -150,7 +150,9 @@ try {
     assert.equal(await button(page, '주사위 굴리기').count(), 0)
     await visible(page.getByRole('heading', { name: '랜덤 아재개그', exact: true }))
   }
+  const jokeVoice = guest.waitForResponse(response => /\/voices\/joke-\d+\.wav$/.test(response.url()) && response.ok())
   await button(guest, '개그 듣기').click()
+  await jokeVoice
   await button(guest, '정답 공개').click()
   await visible(guest.locator('.amen-joke-card em'))
   assert.equal(await host.locator('.amen-joke-card').count(), 0)
@@ -159,7 +161,9 @@ try {
     ['린스텝 댄스', '워십 공연 재생', '.idol-dancer'],
     ['DJ 온비트 무대', '비트 틀기', '.character-dj'],
   ]) {
+    const stageVoice = guest.waitForResponse(response => /\/voices\/(?:yechan|dancer|dj)-[a-z]+\.wav$/.test(response.url()) && response.ok())
     await button(guest, `${title} 보기`).click()
+    await stageVoice
     const act = guest.getByRole('complementary', { name: title, exact: true })
     await visible(act)
     assert.equal(await act.locator(character).count(), 1)
@@ -169,7 +173,8 @@ try {
     await button(act, '다른 버전').click()
     assert.notEqual(await act.getByLabel('곡 선택').inputValue(), firstTrack)
     await button(act, play).click()
-    await visible(act.getByText('DJ 온비트 · 3', { exact: true }))
+    await act.locator('.rap-lyrics [data-current="true"]').waitFor({ state: 'visible', timeout: 2500 })
+    assert.equal(await act.locator('.stage-count').count(), 0)
     await button(act, '공연 멈추기').click()
     await visible(button(act, play))
     await button(act, '공연 닫기').click()
@@ -195,6 +200,18 @@ try {
   const followUp = host.getByRole('dialog').getByText('한 번 더 묻기', { exact: true })
   await followUp.click()
   await visible(host.getByRole('dialog').getByText('그 이미지가 생긴 계기가 있었어요?', { exact: true }))
+  for (const page of [host, guest, other]) await button(page, '밸런스 게임 열기').click()
+  await button(host, '첫 밸런스 질문 열기').click()
+  for (const page of [host, guest, other]) await visible(page.getByRole('heading', { name: '하루 여행을 떠난다면?' }))
+  await Promise.all([button(guest, '산').click(), button(other, '바다').click()])
+  for (const page of [host, guest, other]) {
+    await visible(page.getByRole('list', { name: '산 선택한 사람' }).getByText('하늘', { exact: true }))
+    await visible(page.getByRole('list', { name: '바다 선택한 사람' }).getByText('바다', { exact: true }))
+  }
+  await button(host, '다음 밸런스 질문').click()
+  await host.getByRole('heading', { name: '하루 여행을 떠난다면?' }).waitFor({ state: 'hidden' })
+  for (const page of [host, guest, other]) await button(page, '나눔판으로 돌아가기').click()
+  assert.equal(await sameQuestion([host, guest, other]), first)
   await host.evaluate(() => { Math.random = window.restoreTestRandom; delete window.restoreTestRandom })
   await button(host, '이름 룰렛 돌리기').click()
   await visible(guest.locator('.board-winner'))

@@ -89,29 +89,47 @@
 .rap-lyrics { list-style: none; margin: 0; padding: 0; }
 .rap-lyrics li { padding: 3px 6px; overflow-wrap: anywhere; }
 .rap-lyrics li[data-current="true"] { border-radius: 6px; background: var(--stage-accent); color: #251932; font-weight: 800; }
-.stage-count {
-  position: absolute; bottom: 10px; left: 10px; display: flex; gap: 5px; align-items: center; padding: 4px 8px;
-  border-radius: 8px; background: #211833; color: #fff6df; font-size: .8rem; font-weight: 800;
-}
-.stage-count .character-art { width: 35px; height: auto; }
+.stage-yechan .stage-visual > .rap-performer { position: absolute; bottom: 24px; left: 6%; width: 41%; }
+.stage-duet { position: absolute; bottom: 8px; right: 2%; width: 54%; display: grid; justify-items: center; }
+.stage-duet .idol-dancer { width: 100%; max-height: 290px; }
 .stage-meter { position: absolute; inset: auto 20% 16px; height: 21px; display: flex; gap: 4px; align-items: end; }
 .stage-meter i { background: var(--stage-accent); flex: 1; height: 100%; transform: scaleY(.3); transform-origin: bottom; border-radius: 3px; }
 .stage-dj[data-playing="true"] .stage-meter i { animation: stage-meter calc(var(--stage-beat) * 2) ease-in-out infinite alternate; }
 .stage-yechan[data-playing="true"] .rap-performer { animation: amen-hop calc(var(--stage-beat) * 2) ease-in-out infinite; }
-.stage-dancer[data-playing="true"] .idol-body { animation: stage-step calc(var(--stage-beat) * 8) ease-in-out infinite; transform-origin: center; }
-.stage-dancer[data-playing="true"] :is(.idol-leg, .idol-arm) { transform-box: fill-box; transform-origin: top center; animation: stage-foot calc(var(--stage-beat) * 4) ease-in-out infinite alternate; }
-.stage-dancer[data-playing="true"] :is(.right-leg, .left-arm) { animation-direction: alternate-reverse; }
+.rap-card[data-groove="house"] { --dance: step-house; --limb: dance-kick; }
+.rap-card[data-groove="funk"] { --dance: step-funk; --limb: dance-hit; }
+.rap-card[data-groove="pop"] { --dance: step-pop; --limb: dance-reach; }
+.rap-card[data-groove="garage"] { --dance: step-garage; --limb: dance-kick; }
+.rap-card[data-groove="disco"] { --dance: step-disco; --limb: dance-reach; }
+.rap-card[data-groove="bounce"] { --dance: step-bounce; --limb: dance-hit; }
+.rap-card[data-groove="breaks"] { --dance: step-breaks; --limb: dance-kick; }
+.rap-card[data-groove="anthem"] { --dance: step-anthem; --limb: dance-reach; }
+.rap-card[data-playing="true"] .idol-body { animation: var(--dance) calc(var(--stage-beat) * 8) ease-in-out infinite; transform-origin: center; }
+.rap-card[data-playing="true"] :is(.idol-leg, .idol-arm) { transform-box: fill-box; transform-origin: top center; animation: var(--limb) calc(var(--stage-beat) * 2) ease-in-out infinite alternate; }
+.rap-card[data-playing="true"] :is(.right-leg, .left-arm) { animation-direction: alternate-reverse; }
+.rap-card[data-playing="true"] .idol-arm { transform-origin: 45% 90%; animation-duration: calc(var(--stage-beat) * 4); }
 .stage-dj[data-playing="true"] .stage-record { transform-box: fill-box; transform-origin: center; animation: stage-disc calc(var(--stage-beat) * 4) linear infinite; }
 @keyframes stage-meter { 50% { transform: scaleY(.95); } }
 @keyframes stage-lights { to { transform: rotate(8deg) scale(1.13); } }
-@keyframes stage-step { 25% { transform: translate(-16px,-3px) rotate(-5deg); } 50% { transform: translateY(-12px); } 75% { transform: translate(16px,-3px) rotate(5deg); } }
-@keyframes stage-foot { 50% { transform: translateY(-3px) rotate(-9deg); } }
+@keyframes step-house { 25% { transform: translate(-22px,0) rotate(-9deg); } 50% { transform: translateY(-21px); } 75% { transform: translate(22px,-4px) rotate(9deg); } }
+@keyframes step-funk { 15%, 63% { transform: translate(-12px,3px) skewX(10deg); } 37%, 87% { transform: translate(12px,-12px) skewX(-10deg); } }
+@keyframes step-pop { 25% { transform: translateY(-20px) rotate(-9deg); } 45% { transform: translate(18px,-7px) rotate(12deg); } 75% { transform: translate(-16px,-15px) rotate(-12deg); } }
+@keyframes step-garage { 15%, 65% { transform: translate(-20px,-8px) rotate(-6deg); } 35%, 85% { transform: translate(20px,-11px) rotate(6deg); } }
+@keyframes step-disco { 23% { transform: translateY(-8px) rotate(-13deg) scaleX(.88); } 46% { transform: translate(-14px,-15px) rotate(5deg); } 71% { transform: translate(13px,-6px) rotate(13deg) scaleX(.88); } }
+@keyframes step-bounce { 12%, 37%, 62%, 87% { transform: translateY(-23px) scale(1.04,.97); } 25%, 50%, 75% { transform: scale(1.07,.94); } }
+@keyframes step-breaks { 19% { transform: translate(-24px,4px) rotate(-14deg); } 43% { transform: translateY(-24px) rotate(10deg); } 67% { transform: translate(24px,3px) rotate(14deg); } 88% { transform: translateY(-16px) rotate(-10deg); } }
+@keyframes step-anthem { 22%, 72% { transform: translateY(-24px) scale(1.03); } 46% { transform: rotate(-10deg) translateX(-17px); } 90% { transform: rotate(9deg) translateX(17px); } }
+@keyframes dance-kick { 45% { transform: translateY(-9px) rotate(-22deg); } 75% { transform: rotate(10deg); } }
+@keyframes dance-hit { 30% { transform: rotate(20deg); } 65% { transform: translateY(-4px) rotate(-28deg); } }
+@keyframes dance-reach { 30% { transform: translateY(-7px) rotate(-29deg); } 70% { transform: rotate(19deg); } }
 @keyframes stage-disc { to { transform: rotate(360deg); } }
 @media (max-width: 540px) {
   .amen-panel.rap-card { grid-template-columns: minmax(0, 1fr); }
   .stage-visual { min-height: 165px; height: 165px; }
   .stage-dancer .stage-visual { min-height: 250px; height: 250px; }
+  .stage-yechan .stage-visual { min-height: 215px; height: 215px; }
   .stage-visual .idol-dancer { height: 100%; width: auto; max-height: 230px; }
+  .stage-duet .idol-dancer { width: 100%; height: auto; max-height: 195px; }
   .stage-visual > .rap-performer { width: 127px; }
 }
 @media(prefers-reduced-motion:reduce) {

@@ -158,6 +158,18 @@ test('an exhausted category fails without choosing repeats', () => {
   assert.throws(() => pick(game))
 })
 
+test('balance rounds start with mountains and sea and use every question before recycling', () => {
+  let round: BalanceRound | undefined
+  const questions = new Set()
+  for (let i = 0; i < balanceQuestions.length; i++) {
+    round = nextBalanceRound(round, String(i), .48)
+    if (!i) assert.equal(round.questionId, 'mountain-sea')
+    questions.add(round.questionId)
+  }
+  assert.equal(questions.size, balanceQuestions.length)
+  assert.notEqual(nextBalanceRound(round, 'again', .48).questionId, round?.questionId)
+})
+
 
 test('open mode lets any member claim one turn, locks to the first actor, and reopens after completion', () => {
   const initial = room()
@@ -193,3 +205,4 @@ test('partner questions stay outside the room deck until discovery, then share n
   assert.notEqual(replaced.game.question?.id, picked.game.question?.id)
   assert.equal(replaced.game.remaining, 1)
 })
+import { balanceQuestions, nextBalanceRound, type BalanceRound } from '../src/balance-game.ts'
