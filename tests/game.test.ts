@@ -4,7 +4,7 @@ import { advance, applyAction, cardIds, defaults, eligible, makeRoom, removeMemb
 
 function room() {
   const base = makeRoom('host', '모임', '진행자', 1)
-  return { ...base, members: { ...base.members, one: { name: '하나', joinedAt: 2 }, two: { name: '둘', joinedAt: 3 } } }
+  return { ...base, settings: { ...base.settings, mode: 'entry' as const }, members: { ...base.members, one: { name: '하나', joinedAt: 2 }, two: { name: '둘', joinedAt: 3 } } }
 }
 function pick(value: Room, card = 'grateful' as const) {
   return applyAction(value, value.game.current, { type: 'pick', card, rev: value.game.rev }, .01)
@@ -83,3 +83,20 @@ test('an exhausted category fails without choosing repeats', () => {
   assert.throws(() => pick(game))
 })
 
+
+test('open mode lets any member claim one turn, locks to the first actor, and reopens after completion', () => {
+  const initial = room()
+  const open = resetRound({ ...initial, settings: { ...initial.settings, mode: 'open' } }, 0)
+  assert.equal(open.game.current, '')
+  const action = { type: 'pick', card: 'grateful', rev: open.game.rev } as const
+  assert.throws(() => applyAction(open, 'outsider', action, 0))
+  const claimed = applyAction(open, 'two', action, 0)
+  assert.equal(claimed.game.current, 'two')
+  assert.throws(() => applyAction(claimed, 'one', action, 0))
+  assert.throws(() => applyAction(claimed, 'one', { type: 'replace', rev: claimed.game.rev }, 0))
+  const next = step(claimed, 'done')
+  assert.equal(next.game.current, '')
+  const second = applyAction(next, 'one', { ...action, rev: next.game.rev }, 0)
+  assert.equal(second.game.current, 'one')
+  assert.notEqual(second.game.question?.id, claimed.game.question?.id)
+})

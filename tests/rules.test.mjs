@@ -52,6 +52,17 @@ test('rules enforce room isolation, host ownership, turn requests, credit limits
   await assertSucceeds(set(path('guest', `reactions/${code}/guest`), { kind: 2, at: serverTimestamp() }))
   await assertFails(set(path('guest', `reactions/${code}/guest`), { kind: 4, at: serverTimestamp() }))
   await assertFails(set(path('guest', `presence/${code}/second/tab`), serverTimestamp()))
+  await assertSucceeds(update(path('host', room), {
+    'settings/mode': 'open', 'game/current': '', 'game/question': null, 'game/rev': 3,
+  }))
+  await assertFails(set(path('outside', `${action}/outside`), { type: 'pick', card: 'open', rev: 3 }))
+  await assertFails(set(path('second', `${action}/second`), { type: 'pass', rev: 3 }))
+  await assertSucceeds(set(path('second', `${action}/second`), { type: 'pick', card: 'open', rev: 3 }))
+  await assertSucceeds(update(path('host', room), {
+    'game/current': 'second', 'game/question': { id: 'open-1' }, 'game/remaining': 2, 'game/rev': 4,
+  }))
+  await assertFails(set(path('guest', `${action}/guest`), { type: 'replace', rev: 4 }))
+  await assertSucceeds(set(path('second', `${action}/second`), { type: 'replace', rev: 4 }))
   await assertFails(set(path('guest', room), null))
   await assertSucceeds(update(path('host', ''), {
     [room]: null, [join]: null, [action]: null, [`reactions/${code}`]: null,

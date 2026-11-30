@@ -62,6 +62,9 @@ try {
   }
   await Promise.all([join(guest, decoded.data, '하늘', false), join(other, base, '바다', true)])
   await visible(host.getByText('2명 준비', { exact: true }))
+  await host.getByText('진행자 도구', { exact: true }).click()
+  await host.getByLabel('참여 순서').selectOption('entry')
+  await host.getByText('진행자 도구', { exact: true }).click()
   await button(host, '모임 시작').click()
   await visible(host.getByRole('heading', { name: '나누고 싶은 카드 한 장을 골라요' }))
   await host.getByRole('button', { name: /^감사 은혜/ }).click()
