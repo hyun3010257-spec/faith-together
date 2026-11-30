@@ -165,6 +165,9 @@ try {
     assert.equal(await page.locator('.sharing-grid td[aria-current="true"]').count(), 1)
     await visible(page.getByRole('dialog').getByRole('img', { name: '세로 주사위 1, 가로 주사위 1', exact: true }))
   }
+  const followUp = host.getByRole('dialog').getByText('한 번 더 묻기', { exact: true })
+  await followUp.click()
+  await visible(host.getByRole('dialog').getByText('그 이미지가 생긴 계기가 있었어요?', { exact: true }))
   await host.evaluate(() => { Math.random = window.restoreTestRandom; delete window.restoreTestRandom })
   await button(host, '이름 룰렛 돌리기').click()
   await visible(guest.locator('.board-winner'))
@@ -252,6 +255,14 @@ try {
   await follower.evaluate(() => window.restoreTestConnection())
   await visible(follower.getByText('실시간 모임', { exact: true }))
   await visible(openHeadline(follower))
+  await button(host, '마무리 1분').click()
+  for (const page of [host, guest, other]) {
+    await visible(page.getByRole('heading', { name: '마무리 1분', exact: true }))
+    await visible(page.getByText('이번 주에 해 보고 싶은 작은 실천은 뭐예요?', { exact: true }))
+    assert.ok(await button(page, '주사위 굴리기').isDisabled())
+  }
+  await button(host, '마무리 닫기').click()
+  await guest.getByRole('heading', { name: '마무리 1분', exact: true }).waitFor({ state: 'hidden' })
   console.log('PASS · shared cards and reconnect.')
 
   const toggleMini = page => page.getByRole('button', { name: /^미니게임$/ })

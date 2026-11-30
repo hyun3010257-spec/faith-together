@@ -39,7 +39,7 @@ export function RoomAmen({ room, uid, miniActive }: { room: Room; uid: string; m
   const serious = !!game.question && (boardById.has(game.question.id) || game.question.level !== 'light' || game.question.card === 'prayer')
   return <>
     {!game.paused && !game.event && <MascotMessage cue={signal.cue} dismiss={signal.clear} />}
-    <AmenMascot event={event} token={token} silent={!!signal.cue || !!game.event || game.paused || serious} quiet={!!game.question} />
+    <AmenMascot event={event} token={token} silent={!!signal.cue || !!game.event || !!game.reflectionUntil || game.paused || serious} quiet={!!game.question} />
   </>
 }
 const lines = ['함께해서 감사했어요!', '우리를 하나로 잇는 분은 예수 그리스도입니다.', '오늘의 나눔이 삶 속에서 복음으로 이어지기를!']

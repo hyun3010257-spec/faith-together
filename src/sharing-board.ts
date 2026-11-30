@@ -48,6 +48,36 @@ export const topics = {
 } as const
 
 export type Topic = keyof typeof topics
+const followUps: Record<Topic, readonly string[]> = {
+  practice: [
+    '그 이미지가 생긴 계기가 있었어요?', '그 순간의 기쁨을 다시 떠올리게 하는 장면은 뭐예요?',
+    '그때 어떤 말부터 시작했으면 조금 더 편했을까요?', '친구가 한 가지 더 물어본다면 어떤 이야기를 들려주고 싶어요?',
+    '그 사람이 해 준 것 중 나도 누군가에게 해 주고 싶은 건 뭐예요?', '그 부담을 함께 나눌 사람이 있다면 어떤 도움을 부탁하고 싶어요?',
+    '그때 실제로 어떤 첫마디를 해 보고 싶어요?', '이번 주에 그 실천을 떠올리게 해 줄 순간은 언제일까요?',
+    '친구가 말하기 어려워한다면 어떻게 기다려 주고 싶어요?',
+  ],
+  grateful: [
+    '그 사진에 제목을 붙인다면 뭐라고 쓰고 싶어요?', '최근에 그게 도움이 됐던 하루를 떠올려 볼 수 있어요?',
+    '그 사람에게 지금 한마디 건넨다면 뭐라고 할래요?', '그때 함께 웃었던 사람은 요즘 어떻게 지내요?',
+    '그중 10분만이라도 이번 주에 해 볼 수 있는 게 있을까요?', '그 친절을 떠올리며 내가 누군가에게 해 줄 수 있는 작은 일은 뭐예요?',
+    '그 시간을 조금 더 자주 만들려면 무엇을 바꿔 볼 수 있을까요?', '그때와 지금의 나에게 닮은 점이 있어요?',
+    '그 일을 해낼 수 있게 도와준 작은 습관이나 사람이 있었어요?',
+  ],
+  word: [
+    '그날 이후 달라진 작은 습관이나 생각이 있어요?', '그 말씀이 유독 생각나는 때는 언제예요?',
+    '그 기도를 지나며 어떤 마음을 조금 더 이해하게 됐어요?', '그 마음을 요즘 기억나게 해 준 일이 또 있었어요?',
+    '그날의 나처럼 처음 온 분에게 어떤 말을 건네고 싶어요?', '그 모습 중 이번 주에 하나만 따라 해 본다면 뭐예요?',
+    '나도 누군가를 위해 기도한다면 어떤 때에 하고 싶어요?', '그 날씨 속에서 지금 필요한 건 뭐라고 느껴요?',
+    '그중 오늘 함께 기도해 주면 좋을 한 가지가 있어요?',
+  ],
+  open: [
+    '처음 하는 분에게 가장 먼저 추천하고 싶은 건 뭐예요?', '오늘 이 자리에서 써 볼 수 있는 방법도 있어요?',
+    '그 음식은 누구와 다시 먹고 싶어요?', '그곳에 가면 제일 먼저 뭘 하고 싶어요?',
+    '그 도전을 작게 시작한다면 첫걸음은 뭐예요?', '사람들이 그 모습을 처음 보면 어떤 반응을 보여요?',
+    '다음 모임에서도 이어 갔으면 하는 부분이 있어요?', '그분의 행동 중 아직도 기억에 남는 순간은 뭐예요?',
+    '그 일을 한다면 내가 맡아 보고 싶은 작은 역할은 뭐예요?',
+  ],
+}
 export const topicIds = Object.keys(topics) as Topic[]
 export const boardCells = Array.from({ length: 36 }, (_, index) => {
   const row = Math.floor(index / 6) + 1
@@ -62,7 +92,7 @@ export const boardCells = Array.from({ length: 36 }, (_, index) => {
     level: promptIndex % 3 === 0 ? 'light' : promptIndex % 3 === 1 ? 'normal' : 'deep',
     active: true, special: false, source: 'default',
   }
-  return { row, column, card, hidden, invites, tip, self: card !== 'open', question }
+  return { row, column, card, hidden, invites, tip, followUp: followUps[card][promptIndex], self: card !== 'open', question }
 })
 
 export type BoardCell = typeof boardCells[number]

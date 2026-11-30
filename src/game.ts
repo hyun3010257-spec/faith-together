@@ -31,7 +31,8 @@ export type Settings = {
 export type Game = {
   rev: number; status: 'lobby' | 'playing' | 'ended'; paused: boolean;
   current: string; order?: string[]; planned?: string[]; plannedOrder?: string[]; plannedDone?: Record<string, 'done' | 'pass'>; round: number; remaining: number; shared: number;
-  roll?: BoardRoll; invited?: string[]; called?: Record<string, true>; question?: Question; event?: Question; awaiting?: boolean | null; used?: Record<string, true>; usedCards?: Partial<Record<Card, true>>;
+  roll?: BoardRoll; invited?: string[]; spoken?: Record<string, true>; skipped?: Record<string, true>; reflectionUntil?: number;
+  question?: Question; event?: Question; awaiting?: boolean | null; used?: Record<string, true>; usedCards?: Partial<Record<Card, true>>;
 }
 export type Timer = { kind: TimerType; end: number; left: number; resume?: boolean }
 export type Room = {
@@ -123,30 +124,48 @@ export function advance(room: Room, completed: boolean, seed: number, preferred?
   else if (room.settings.mode === 'open' && !overrideOrder) current = ''
   const { question: _question, roll: _roll, event: _event, invited: _invited, awaiting: _awaiting, ...game } = old
   const shared = old.shared + Number(completed)
+  let spoken = old.spoken
+  let skipped = old.skipped
+  if (old.question && boardById.has(old.question.id)) {
+    const speakers = old.invited?.length ? old.invited : [old.current]
+    spoken = { ...spoken }
+    skipped = { ...skipped }
+    for (const id of speakers.filter(id => room.members[id])) {
+      if (completed) {
+        spoken[id] = true
+        delete skipped[id]
+      } else {
+        skipped[id] = true
+      }
+    }
+  }
   const plannedDone = old.plannedOrder?.includes(old.current) && !old.plannedDone?.[old.current]
     ? { ...old.plannedDone, [old.current]: completed ? 'done' as const : 'pass' as const }
     : old.plannedDone
-  return { ...room, timer: undefined, game: { ...game, rev: old.rev + 1, current, plannedDone, planned: planned.filter(id => id !== current), order: order.filter(id => id !== current),
+  return { ...room, timer: undefined, game: { ...game, rev: old.rev + 1, current, spoken, skipped, plannedDone, planned: planned.filter(id => id !== current), order: order.filter(id => id !== current),
     round: old.round + Number(newRound), remaining: room.settings.passes, shared } }
 }
 
-export function applyAction(room: Room, actor: string, action: Action, seed: number, present?: readonly string[], at?: number): Room {
+export function speakerPool(game: Game, present: readonly string[], willing: readonly string[]) {
+  const available = present.filter(id => !game.invited?.includes(id) && (!game.skipped?.[id] || willing.includes(id)))
+  const fresh = available.filter(id => !game.spoken?.[id])
+  return fresh.length ? fresh : available
+}
+
+export function applyAction(room: Room, actor: string, action: Action, seed: number, present?: readonly string[], at?: number, willing: readonly string[] = []): Room {
   const { game } = room
   if (game.roll && (at ?? Date.now()) < game.roll.revealAt) throw new Error('주사위가 멈출 때까지 기다려 주세요.')
   const picking = action.type === 'pick' || action.type === 'roll'
   const openPick = room.settings.mode === 'open' && game.current === '' && picking
   if (!room.members[actor] || (!openPick && actor !== game.current) || game.rev !== action.rev ||
-      game.status !== 'playing' || miniBusy(room.mini) || game.paused || (game.event && !openPick) || game.awaiting != null) throw new Error('현재 화면에서 실행할 수 없는 요청이에요.')
+      game.status !== 'playing' || game.reflectionUntil || miniBusy(room.mini) || game.paused || (game.event && !openPick) || game.awaiting != null) throw new Error('현재 화면에서 실행할 수 없는 요청이에요.')
   if (action.type === 'spin') {
     const cell = game.question && boardById.get(game.question.id)
     const chosen = game.invited || []
     if (!cell || chosen.length >= speakerCount(cell)) throw new Error('이번 질문의 룰렛 추첨이 끝났어요.')
-    const available = (present || Object.keys(room.members)).filter(id => room.members[id] && !chosen.includes(id))
-    const fresh = available.filter(id => !game.called?.[id])
-    const winner = choose(fresh.length ? fresh : available, seed)
+    const winner = choose(speakerPool(game, (present || Object.keys(room.members)).filter(id => room.members[id]), willing), seed)
     if (!winner) throw new Error('룰렛에 넣을 참여자가 없어요.')
-    const called = fresh.length ? game.called : Object.fromEntries(chosen.map(id => [id, true as const]))
-    return { ...room, game: { ...game, rev: game.rev + 1, invited: [...chosen, winner], called: { ...called, [winner]: true } } }
+    return { ...room, game: { ...game, rev: game.rev + 1, invited: [...chosen, winner] } }
   }
   if (action.type === 'invite') {
     const cell = game.question && boardById.get(game.question.id)

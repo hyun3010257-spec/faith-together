@@ -122,7 +122,7 @@ export function playMini(mini: Mini, command: MiniCommand, uid: string, now: num
 export function applyMiniCommand(room: Room, uid: string, command: MiniCommand, now: number, seed: number, present?: string[]): Room {
   if (!room.members[uid] || room.game.status === 'ended') return room
   const current = room.mini
-  const questionActive = room.game.paused || !!room.game.question || !!room.game.event || room.game.awaiting != null
+  const questionActive = room.game.paused || !!room.game.reflectionUntil || !!room.game.question || !!room.game.event || room.game.awaiting != null
   if (command.kind === 'start') {
     if (command.revision !== room.game.rev || questionActive || miniBusy(current, now) || current?.id === command.stamp ||
       room.miniApplied === command.stamp) return room

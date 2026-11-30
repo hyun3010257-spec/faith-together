@@ -1,7 +1,7 @@
 import { boardById, boardCells, topicIds, revealMs, rollPhase } from '../src/sharing-board.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advance, applyAction, cardIds, defaults, eligible, makeRoom, partnerQuestions, roomCards, removeMember, resetRound, type Room } from '../src/game.ts'
+import { advance, applyAction, cardIds, defaults, eligible, makeRoom, partnerQuestions, roomCards, removeMember, resetRound, speakerPool, type Room } from '../src/game.ts'
 
 function room() {
   const base = makeRoom('host', '모임', '진행자', 1)
@@ -136,6 +136,19 @@ test('a board roll locks the turn until the shared reveal time and exhausts all 
   }
   assert.equal(Object.keys(state.game.used!).length, 36)
   assert.throws(() => applyAction(state, 'host', { type: 'roll', rev: state.game.rev }, 0))
+})
+
+test('completed sharing is counted once and PASS requires a return request before the next draw', () => {
+  const initial = resetRound(room(), 0)
+  const roll = applyAction(initial, 'host', { type: 'roll', rev: initial.game.rev }, 0)
+  const draw = applyAction(roll, 'host', { type: 'spin', rev: roll.game.rev }, 0, ['two'])
+  const completed = advance(draw, true, 0)
+  assert.deepEqual(completed.game.spoken, { two: true })
+  const secondRoll = applyAction(completed, 'one', { type: 'roll', rev: completed.game.rev }, 0)
+  const passed = advance(secondRoll, false, 0)
+  assert.deepEqual(speakerPool(passed.game, ['two', 'one', 'host'], []), ['host'])
+  assert.deepEqual(speakerPool(passed.game, ['two', 'one', 'host'], ['one']), ['one', 'host'])
+  assert.ok(boardCells.every(cell => cell.followUp))
 })
 
 test('an exhausted category fails without choosing repeats', () => {

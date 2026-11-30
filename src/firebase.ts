@@ -124,9 +124,12 @@ export function hostInbox(code: string, host: string, report: (error: unknown) =
   }))
   const stopActions = inbox<Action>(`actions/${code}`, async (uid, action) => {
     const seed = Math.random()
-    const present = action.type === 'spin' ? Object.keys((await get(node(`presence/${code}`))).val() || {}) : undefined
+    const [present, willing] = action.type === 'spin'
+      ? await Promise.all([get(node(`presence/${code}`)), get(node(`queue/${code}`))]).then(
+          ([online, queued]) => [Object.keys(online.val() || {}), Object.keys(queued.val() || {})] as const)
+      : []
     const at = serverNow()
-    return changeRoom(code, room => room.game.rev === action.rev ? applyAction(room, uid, action, seed, present, at) : room)
+    return changeRoom(code, room => room.game.rev === action.rev ? applyAction(room, uid, action, seed, present, at, willing) : room)
   })
   const stopMini = inbox<MiniCommand>(`miniRequests/${code}`, async (uid, action) => {
     const seed = Math.random()
