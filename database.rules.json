@@ -37,6 +37,10 @@
         "game": {
           ".validate": "newData.hasChildren(['rev','status','paused','current','round','shared','remaining']) && newData.child('rev').isNumber() && (!data.exists() || newData.child('rev').val() >= data.child('rev').val())"
         },
+        "partnerUnlocked": {
+          ".write": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists() && root.child('rooms').child($code).child('game/status').val() !== 'ended' && newData.val() === true",
+          ".validate": "newData.val() === true"
+        },
         "createdAt": {
           ".validate": "newData.isNumber()"
         }
@@ -76,7 +80,7 @@
             ".validate": "newData.isNumber()"
           },
           "card": {
-            ".validate": "newData.isString() && newData.val().matches(/^(grateful|word|blessing|prayer|open|practice)$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^(grateful|word|blessing|prayer|open|practice|partner)$/) && (newData.val() !== 'partner' || root.child('rooms').child($code).child('partnerUnlocked').val() === true)"
           },
           "next": {
             ".validate": "newData.isString() && root.child('rooms').child($code).child('members').child(newData.val()).exists()"
