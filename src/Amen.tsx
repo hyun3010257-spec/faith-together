@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Laugh, X } from 'lucide-react'
+import { Laugh, Mic2, X } from 'lucide-react'
 import { amenGroups, bibleLines, dialogues, jokes } from './amen-data'
 import { CharacterArt, characters, type Character, type CharacterPose } from './Characters'
 import type { Mood } from './AmenArt'
+import { drawRap, RapCard, type RapVerse } from './RapCard'
 import './amen.css'
 export { AmenArt } from './AmenArt'
 
@@ -79,10 +80,11 @@ const directions: Record<AmenEvent, CharacterPose> = {
 export function AmenMascot({ event, token, silent = false, quiet = false }: { event: AmenEvent; token: string; silent?: boolean; quiet?: boolean }) {
   const [enabled, setEnabled] = useState(amenEnabled)
   const [joke, setJoke] = useState<JokeData>()
+  const [rap, setRap] = useState<RapVerse>()
   const signal = useMascotCue()
   const blocked = !enabled || silent
-  const latest = useRef({ blocked, cue: signal.cue, joke })
-  latest.current = { blocked, cue: signal.cue, joke }
+  const latest = useRef({ blocked, cue: signal.cue, joke, rap })
+  latest.current = { blocked, cue: signal.cue, joke, rap }
   useEffect(() => {
     const update = () => setEnabled(amenEnabled())
     window.addEventListener(PREF_EVENT, update)
@@ -92,7 +94,10 @@ export function AmenMascot({ event, token, silent = false, quiet = false }: { ev
     if (blocked) { signal.clear(); setJoke(undefined) }
   }, [blocked])
   useEffect(() => {
-    if (blocked || document.hidden || Date.now() - lastAppearance < 60000 || Math.random() >= .15 || latest.current.joke) return
+    if (blocked || quiet) setRap(undefined)
+  }, [blocked, quiet])
+  useEffect(() => {
+    if (blocked || document.hidden || Date.now() - lastAppearance < 60000 || Math.random() >= .15 || latest.current.joke || latest.current.rap) return
     const verse = !quiet && Math.random() < .12 ? take(bibleLines) : undefined
     const choice = verse?.text !== lastLine ? verse : undefined
     const dialogue = take(dialogues.filter(value => value.event === event && value.text !== lastLine))
@@ -109,7 +114,10 @@ export function AmenMascot({ event, token, silent = false, quiet = false }: { ev
       window.clearTimeout(timer)
       if (document.hidden) return
       timer = window.setTimeout(() => {
-        if (!latest.current.blocked && !latest.current.cue && !latest.current.joke) setJoke(drawJoke())
+        if (!latest.current.blocked && !latest.current.cue && !latest.current.joke && !latest.current.rap) {
+          if (Math.random() < .25) setRap(drawRap())
+          else setJoke(drawJoke())
+        }
         schedule()
       }, 90000 + Math.random() * 90000)
     }
@@ -118,6 +126,7 @@ export function AmenMascot({ event, token, silent = false, quiet = false }: { ev
     return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', schedule) }
   }, [blocked, quiet])
   if (blocked) return null
+  if (rap && !quiet) return <RapCard key={rap[0]} verse={rap} autoClose close={() => setRap(undefined)}/>
   if (joke && !quiet) return <aside className="amen-panel place-edge" aria-label="아재개그">
     <Joke key={joke.id} value={joke} onDone={() => {
       setJoke(undefined)
@@ -129,9 +138,14 @@ export function AmenMascot({ event, token, silent = false, quiet = false }: { ev
 }
 export function JokePanel() {
   const [joke, setJoke] = useState<JokeData>()
+  const [rap, setRap] = useState<RapVerse>()
   return <section className="panel amen-jokes">
     <h2>랜덤 아재개그</h2>
-    <button type="button" className="secondary" onClick={() => setJoke(drawJoke())}><Laugh size={17}/> 개그 듣기</button>
+    <div className="button-row">
+      <button type="button" className="secondary" onClick={() => { setRap(undefined); setJoke(drawJoke()) }}><Laugh size={17}/> 개그 듣기</button>
+      <button type="button" className="secondary" onClick={() => { setJoke(undefined); setRap(drawRap(rap)) }}><Mic2 size={17}/> 예찬이 랩 보기</button>
+    </div>
     {joke && <Joke key={joke.id} value={joke} onDone={() => setJoke(undefined)}/>}
+    {rap && <RapCard key={rap[0]} verse={rap} close={() => setRap(undefined)}/>}
   </section>
 }

@@ -4,6 +4,7 @@ import { AmenArt } from './AmenArt'
 export const characters = {
   amen: ['아멘이', 'AMEN'], thanks: ['햇살이', 'SUNSHINE'], grow: ['새싹이', 'GROW'],
   gospel: ['복음이', 'GOSPEL'], shalom: ['샬롬이', 'SHALOM'], word: ['말씀이', 'WORD'],
+  yechan: ['예찬이', 'MC YECHAN'],
 } as const
 export type Character = keyof typeof characters
 export const characterIds = Object.keys(characters) as Character[]
@@ -14,6 +15,7 @@ const shapes = {
   gospel: { body: '#cae9f7', shade: '#94c8eb', ink: '#4e7393' },
   shalom: { body: '#eae0f9', shade: '#c6aee2', ink: '#796696' },
   word: { body: '#f8e2c2', shade: '#dbab74', ink: '#865c39' },
+  yechan: { body: '#dcd2f6', shade: '#9d89cd', ink: '#4d3b73' },
 }
 export function CharacterArt({ character, mood = 'calm', pose = 'still', className = '' }:
   { character: Character; mood?: Mood; pose?: CharacterPose; className?: string }) {
@@ -46,6 +48,17 @@ export function CharacterArt({ character, mood = 'calm', pose = 'still', classNa
         <path d="M37 70q-1-15 3-25 7-24 31-25 23 1 28 24 7 14 5 25l-3 25q-5 10-31 9-26 1-31-9z" fill={shade}/>
         <path d="M44 69q-5-39 26-41 29 2 26 41l-3 21q-11 8-23 7-17 0-24-7z"/>
         <path d="M57 41l7-5m11 4 6-4" fill="none" />
+      </>}
+      {character === 'yechan' && <>
+        <path d="M41 75l-10 14q12 1 19-4m48-9 10 13q-12 1-19-4" fill={shade}/>
+        <path d="M53 94l-7 9h15m23-9 7 9H76" fill="none"/>
+        <path d="M39 67c0-24 13-34 30-34s32 10 32 34c0 23-12 31-31 31S39 90 39 67z"/>
+        <path d="M46 83q24 14 48 0l-5 11q-19 9-38 0z" fill="#bde5cf"/>
+        <path d="M44 42q-2-21 20-24 25-5 35 19L70 48z" fill={shade}/>
+        <path d="M64 43q23-10 42-7 5 2 3 5-11 9-39 8z" fill="#bde5cf"/>
+        <path d="M96 88l10-21" fill="none" strokeWidth="5"/>
+        <ellipse cx="108" cy="64" rx="7" ry="6" fill="#f6d89b" transform="rotate(-18 108 64)"/>
+        <path d="M114 34v-13l10-3v11m-10 5q-6-2-6 2 0 4 6-2m10-5q-6-2-6 2 0 4 6-2" fill="none"/>
       </>}
       {pose === 'wave' && <g className="amen-hoof"><path d="M101 74q14-7 15-20 1-5 5-4 7 3 3 11-4 14-21 19" fill={shade}/></g>}
       {mood === 'sleepy' ? <path d="M55 59q4 4 8 0m15 0q4 4 8 0" fill="none"/> :

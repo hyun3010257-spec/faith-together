@@ -59,6 +59,28 @@ export function playChime() {
   note.start(start)
   note.stop(start + .43)
 }
+export function playRapBeat() {
+  const context = soundContext()
+  if (!context) return
+  const gain = context.createGain()
+  gain.connect(context.destination)
+  const start = context.currentTime
+  for (let step = 0; step < 20; step++) {
+    const time = start + step * .43
+    const low = step % 4 === 0 || step % 4 === 2
+    const drum = context.createOscillator()
+    const envelope = context.createGain()
+    drum.type = low ? 'sine' : 'triangle'
+    drum.frequency.setValueAtTime(low ? 112 : 310, time)
+    drum.frequency.exponentialRampToValueAtTime(low ? 52 : 175, time + .09)
+    envelope.gain.setValueAtTime(low ? .12 : .035, time)
+    envelope.gain.exponentialRampToValueAtTime(.001, time + .12)
+    drum.connect(envelope).connect(gain)
+    drum.start(time)
+    drum.stop(time + .13)
+  }
+  return () => gain.disconnect()
+}
 export function setBackground(on: boolean) {
   if (!on) {
     background?.tones.forEach(tone => tone.stop())

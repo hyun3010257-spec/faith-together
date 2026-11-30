@@ -58,3 +58,10 @@
 @media(prefers-reduced-motion:reduce){.amen-art,.amen-hoof,.mini-wheel,.mini-runner,.mini-ladder-path,.mini-box-open svg,.egg-growth>*{animation:none!important;transition:none!important}}
 .home-flow{display:flex;flex-direction:column}.home-flow .place-upper-start,.home-flow .place-upper-end{order:-1}.home-flow .place-footer,.home-flow .place-lower-start,.home-flow .place-lower-end{order:2}.hero .egg-peeking{position:absolute;bottom:0;left:45%;z-index:2}.mini-comment{margin:5px 0 9px;color:var(--green);font-weight:750}.mini-ladder-fish{width:28px}.mini-runner{left:calc((100% - 71px)*var(--race-position))}.mini-dice-value{animation:amen-hop .36s ease-out}.place-near-title .character-grow{filter:drop-shadow(0 0 7px #dcec9a)}
 @media(prefers-reduced-motion:reduce){.mini-dice-value{animation:none}}
+.rap-card { align-items: flex-start; }
+.rap-card .rap-performer { flex: none; animation: amen-hop .86s ease-in-out 10; }
+.rap-card .amen-speech { min-width: 0; }
+.rap-card .amen-speech small { display: block; margin-top: 6px; }
+.rap-lyrics { list-style: none; margin: 8px 0; padding: 0; }
+.rap-lyrics li { padding: 2px 6px; overflow-wrap: anywhere; }
+.rap-lyrics li[data-current="true"] { border-radius: 6px; background: #e7ddfa; color: #513678; font-weight: 750; }
