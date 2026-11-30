@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advance, applyAction, cardIds, defaults, eligible, makeRoom, removeMember, resetRound, type Room } from '../src/game.ts'
+import { advance, applyAction, cardIds, defaults, eligible, makeRoom, partnerQuestions, roomCards, removeMember, resetRound, type Room } from '../src/game.ts'
 
 function room() {
   const base = makeRoom('host', '모임', '진행자', 1)
@@ -99,4 +99,22 @@ test('open mode lets any member claim one turn, locks to the first actor, and re
   const second = applyAction(next, 'one', { ...action, rev: next.game.rev }, 0)
   assert.equal(second.game.current, 'one')
   assert.notEqual(second.game.question?.id, claimed.game.question?.id)
+})
+
+test('partner questions stay outside the room deck until discovery, then share normal pick and replacement rules', () => {
+  assert.equal(partnerQuestions.length, 20)
+  assert.equal(new Set(partnerQuestions.map(q => q.id)).size, 20)
+  const game = resetRound(room(), 0)
+  assert.equal(roomCards(game).length, 6)
+  assert.equal(eligible(game, 'partner').length, 0)
+  const action = { type: 'pick', card: 'partner', rev: game.game.rev } as const
+  assert.throws(() => applyAction(game, game.game.current, action, 0))
+  const unlocked = { ...game, partnerUnlocked: true as const }
+  assert.equal(roomCards(unlocked).length, 7)
+  const picked = applyAction(unlocked, unlocked.game.current, action, 0)
+  const replaced = step(picked, 'replace')
+  assert.equal(picked.game.question?.card, 'partner')
+  assert.equal(replaced.game.question?.card, 'partner')
+  assert.notEqual(replaced.game.question?.id, picked.game.question?.id)
+  assert.equal(replaced.game.remaining, 1)
 })

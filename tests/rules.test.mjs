@@ -56,8 +56,15 @@ test('rules enforce room isolation, host ownership, turn requests, credit limits
     'settings/mode': 'open', 'game/current': '', 'game/question': null, 'game/rev': 3,
   }))
   await assertFails(set(path('outside', `${action}/outside`), { type: 'pick', card: 'open', rev: 3 }))
+  const secret = `${room}/partnerUnlocked`
+  await assertFails(set(path('outside', secret), true))
+  await assertFails(set(path('second', secret), { partnerUnlocked: true }))
+  await assertFails(set(path('second', `${action}/second`), { type: 'pick', card: 'partner', rev: 3 }))
+  await assertSucceeds(set(path('second', secret), true))
+  await assertSucceeds(get(path('guest', secret)))
+  await assertFails(set(path('second', secret), null))
   await assertFails(set(path('second', `${action}/second`), { type: 'pass', rev: 3 }))
-  await assertSucceeds(set(path('second', `${action}/second`), { type: 'pick', card: 'open', rev: 3 }))
+  await assertSucceeds(set(path('second', `${action}/second`), { type: 'pick', card: 'partner', rev: 3 }))
   await assertSucceeds(update(path('host', room), {
     'game/current': 'second', 'game/question': { id: 'open-1' }, 'game/remaining': 2, 'game/rev': 4,
   }))

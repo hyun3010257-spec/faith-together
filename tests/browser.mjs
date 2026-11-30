@@ -29,9 +29,71 @@ const sameQuestion = async (pages, previous) => {
   return texts[0]
 }
 
+async function holdTitle(page, title, opened, touch = false) {
+  await title.scrollIntoViewIfNeeded()
+  const box = await title.boundingBox()
+  assert.ok(box)
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  if (touch) {
+    const cdp = await page.context().newCDPSession(page)
+    try {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      await opened.waitFor({ state: 'visible', timeout: 7000 })
+    } finally {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await cdp.detach()
+    }
+  } else {
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    try { await opened.waitFor({ state: 'visible', timeout: 7000 }) }
+    finally { await page.mouse.up() }
+  }
+}
+
+async function homeSurprises(host) {
+  const title = host.getByRole('heading', { level: 1 }).getByRole('button')
+  const verse = host.locator('.egg-verse-pop')
+  const burst = host.locator('.egg-burst')
+  for (let n = 0; n < 7; n++) await title.click()
+  await visible(verse)
+  for (let n = 7; n < 15; n++) await title.click()
+  await visible(burst)
+  assert.equal(await burst.locator('strong').textContent(), '모예? 감사린')
+  await burst.waitFor({ state: 'hidden', timeout: 4200 })
+  for (let n = 0; n < 15; n++) await title.click()
+  await visible(burst)
+  await burst.waitFor({ state: 'hidden', timeout: 4200 })
+  const partner = host.getByRole('dialog', { name: '동역 카드' })
+  await holdTitle(host, title, partner)
+  await visible(partner.getByText('SECRET CARD 07'))
+  await button(partner, '닫기').click()
+
+  await button(host, '물고기').click()
+  const fish = host.getByRole('dialog', { name: '숨겨진 물고기' })
+  await visible(fish.getByText('마태복음 4장 19절'))
+  await button(fish, '닫기').click()
+  for (const step of ['겨자씨', '씨앗', '새싹', '작은 식물', '작은 나무']) await button(host, step).click()
+  const seed = host.getByRole('dialog', { name: '겨자씨의 기적' })
+  await visible(seed.getByText('마태복음 13장 31~32절'))
+  await button(seed, '닫기').click()
+  await visible(button(host, '커다란 나무'))
+  for (let n = 0; n < 5; n++) await button(host, '홈').click()
+  const prayer = host.getByRole('dialog', { name: '잠깐! 기도했나요?' })
+  await visible(prayer.getByRole('timer'))
+  await prayer.getByRole('status').waitFor({ state: 'visible', timeout: 13000 })
+  await button(prayer, '닫기').click()
+  for (let n = 0; n < 5; n++) await button(host, 'FAITH TOGETHER 2027').click()
+  const letter = host.getByRole('dialog', { name: '개발자의 숨겨진 편지' })
+  await visible(letter.getByText('우리, 믿음으로 잇다.', { exact: true }))
+  await button(letter, '닫기').click()
+}
+
 try {
   const host = await makePage()
   await host.goto(base)
+  await homeSurprises(host)
   if (process.env.HOME_SCREENSHOT) await host.screenshot({ path: process.env.HOME_SCREENSHOT, fullPage: true })
   await button(host, '모임방 만들기').click()
   await host.getByLabel('모임 이름').fill('브라우저 통합 테스트')
@@ -49,6 +111,13 @@ try {
   assert.equal(decoded?.data, invitation)
   const guest = await makePage(true)
   const other = await makePage(true)
+  await guest.goto(base)
+  const mobileTitle = guest.getByRole('heading', { level: 1 }).getByRole('button')
+  for (let n = 0; n < 7; n++) await mobileTitle.tap()
+  await visible(guest.locator('.egg-verse-pop'))
+  const mobilePreview = guest.getByRole('dialog', { name: '동역 카드' })
+  await holdTitle(guest, mobileTitle, mobilePreview, true)
+  await button(mobilePreview, '닫기').tap()
   async function join(page, url, name, manual) {
     await page.goto(url)
     if (manual) {
@@ -62,6 +131,9 @@ try {
   }
   await Promise.all([join(guest, decoded.data, '하늘', false), join(other, base, '바다', true)])
   await visible(host.getByText('2명 준비', { exact: true }))
+  const discovery = page => page.getByText('숨겨진 일곱 번째 카드가 발견되었습니다!', { exact: true })
+  await holdTitle(guest, guest.getByRole('heading', { level: 1 }).getByRole('button'), discovery(guest), true)
+  await Promise.all([host, guest, other].map(page => visible(discovery(page))))
   await host.getByText('진행자 도구', { exact: true }).click()
   await host.getByLabel('참여 순서').selectOption('entry')
   await host.getByText('진행자 도구', { exact: true }).click()
@@ -122,7 +194,7 @@ try {
   const changed = await sameQuestion([host, guest, other], raced)
   await button(winner, '나눔 완료 및 다음 카드').click()
   await Promise.all([host, guest, other].map(page => visible(openHeadline(page))))
-  await follower.getByRole('button', { name: /^감사 은혜/ }).click()
+  await follower.getByRole('button', { name: /^동역 카드 함께/ }).click()
   const following = await sameQuestion([host, guest, other])
   assert.equal(new Set([first, second, third, fourth, raced, changed, following]).size, 7)
   await visible(follower.getByText(/질문 변경권 2회/))
@@ -144,7 +216,7 @@ try {
   await button(host, '모임방 삭제').click()
   await visible(observer.getByRole('heading', { name: '모임방에 입장할 수 없어요' }))
   assert.deepEqual(errors, [])
-  console.log('PASS · 3 browser sessions, QR decoding, typed code, ready, shared question, credits, rapid click, roles, reload, reaction queue, timer, simultaneous open picks, automatic disconnect recovery, ending and deletion.')
+  console.log('PASS · 3 browser sessions, QR decoding, typed code, ready, shared question, credits, rapid click, roles, reload, six Easter eggs, touch hold, shared secret-card unlock and selection, reaction queue, timer, simultaneous open picks, automatic disconnect recovery, ending and deletion.')
 } finally {
   const capture = process.env.FAILURE_SCREENSHOT
   if (capture && contexts[0]?.pages()[0]) await contexts[0].pages()[0].screenshot({ path: capture, fullPage: true }).catch(() => undefined)
