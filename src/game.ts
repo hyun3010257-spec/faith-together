@@ -1,4 +1,5 @@
 import records from './questions.json' with { type: 'json' }
+import partnerRecords from './partner-questions.json' with { type: 'json' }
 
 export const cards = {
   grateful: ['감사', '은혜의 순간을 발견해요'],
@@ -7,13 +8,15 @@ export const cards = {
   prayer: ['기도', '함께 마음을 모아요'],
   open: ['자유 질문', '서로의 믿음을 알아가요'],
   practice: ['실천', '믿음을 삶으로 이어가요'],
+  partner: ['동역 카드', '함께 믿음을 세워가요'],
 } as const
 export type Card = keyof typeof cards
-export const cardIds = Object.keys(cards) as Card[]
+export const cardIds = (Object.keys(cards) as Card[]).filter(card => card !== 'partner')
 export const levels = { light: '가벼운 질문', normal: '일반 질문', deep: '깊은 질문' }
 export type Level = keyof typeof levels
 export type Question = { id: string; card: Card; text: string; level: Level; active: boolean; special: boolean; source: 'default' | 'custom' }
 export const defaults = records as Question[]
+export const partnerQuestions = partnerRecords as Question[]
 export const modes = { open: '자유 참여 모드', entry: '순서 진행 모드', random: '랜덤 진행 모드' }
 export const timerTypes = { pick: '카드 선택', share: '개인 나눔', extra: '추가 나눔', event: '모두의 질문' }
 export type TimerType = keyof typeof timerTypes
@@ -21,7 +24,7 @@ export const reactions = ['아멘', '공감해요', '기도할게요', '감사�
 export type Member = { name: string; joinedAt: number }
 export type Settings = {
   limit: number; locked: boolean; mode: keyof typeof modes | 'host' | 'player'; passes: number; level: Level | 'all';
-  cards: Record<Card, boolean>; events: boolean; every: number; durations: Record<TimerType, number>;
+  cards: Record<Exclude<Card, 'partner'>, boolean> & Partial<Record<'partner', boolean>>; events: boolean; every: number; durations: Record<TimerType, number>;
 }
 export type Game = {
   rev: number; status: 'lobby' | 'playing' | 'ended'; paused: boolean;
@@ -30,7 +33,7 @@ export type Game = {
 }
 export type Timer = { kind: TimerType; end: number; left: number; resume?: boolean }
 export type Room = {
-  host: string; name: string; createdAt: number; settings: Settings; game: Game; timer?: Timer;
+  host: string; name: string; partnerUnlocked?: true; createdAt: number; settings: Settings; game: Game; timer?: Timer;
   members: Record<string, Member>; admitted?: Record<string, true>; banned?: Record<string, true>;
   questions?: Record<string, Question | { id: string; removed: true }>;
 }
@@ -41,14 +44,15 @@ export const initialSettings: Settings = {
   events: true, every: 5, durations: { pick: 30, share: 120, extra: 60, event: 300 },
 }
 export const validName = (value: string) => value.trim().length > 0 && value.trim().length <= 20 && !/[\u0000-\u001f\u007f]/.test(value)
+export const roomCards = (room: Room) => room.partnerUnlocked ? [...cardIds, 'partner' as const] : cardIds
 export const bank = (room: Room) => {
-  const combined: Record<string, Question | { id: string; removed: true }> = Object.fromEntries(defaults.map(q => [q.id, q]))
+  const combined: Record<string, Question | { id: string; removed: true }> = Object.fromEntries([...defaults, ...(room.partnerUnlocked ? partnerQuestions : [])].map(q => [q.id, q]))
   Object.assign(combined, room.questions)
-  return Object.values(combined).filter((q): q is Question => !('removed' in q))
+  return Object.values(combined).filter((q): q is Question => !('removed' in q) && (q.card !== 'partner' || room.partnerUnlocked === true))
 }
 export const eligible = (room: Room, card?: Card, special = false) => bank(room).filter(q =>
   q.active && q.special === special && !room.game.used?.[q.id] &&
-  (special || (room.settings.cards[q.card] && (!card || card === q.card) && (room.settings.level === 'all' || room.settings.level === q.level))))
+  (special || ((q.card === 'partner' ? room.settings.cards.partner !== false : room.settings.cards[q.card]) && (!card || card === q.card) && (room.settings.level === 'all' || room.settings.level === q.level))))
 const choose = <T,>(options: T[], seed: number): T | undefined => options[Math.floor(seed * options.length)]
 
 function orderFor(room: Room, seed: number) {

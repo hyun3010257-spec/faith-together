@@ -1,9 +1,10 @@
+import { useHiddenPress } from './EasterEggs'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, DoorOpen, Play, QrCode, Signal, Users, WifiOff } from 'lucide-react'
 import QRCode from 'qrcode'
 import { Cards, Opening, QuestionCard, playChime, useClock } from './ui'
 import { Admin, TimerDisplay } from './Admin'
-import { advance, applyAction, bank, cards, eligible, reactions, resetRound, type Action, type Card, type Member, type Room } from './game'
+import { advance, applyAction, bank, cards, eligible, reactions, resetRound, roomCards, type Action, type Card, type Member, type Room } from './game'
 import { changeRoom, hostInbox, identify, node, remove, serverTimestamp, set, submitAction, trackPresence, watch } from './firebase'
 
 export type Session = { code: string; uid: string; requested?: boolean }
@@ -13,6 +14,7 @@ type Flags = Record<string, true>
 
 export function RoomView({ session, leave }: { session: Session; leave: () => void }) {
   const { code, uid } = session
+  const [partnerNotice, setPartnerNotice] = useState(false)
   const [room, setRoom] = useState<Room>()
   const [admitted, setAdmitted] = useState(false)
   const [membership, setMembership] = useState<Member | null>()
@@ -116,6 +118,17 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       : latest).catch(report)
   }, [room, host, connected, code, presence, localNow])
 
+  const discoverPartner = useHiddenPress(undefined, () => {
+    if (!connected || !room || room.partnerUnlocked || room.game.status === 'ended') return
+    void set(node(`rooms/${code}/partnerUnlocked`), true).catch(report)
+  })
+  useEffect(() => {
+    if (!room?.partnerUnlocked) return
+    setPartnerNotice(true)
+    const timeout = window.setTimeout(() => setPartnerNotice(false), 6500)
+    return () => window.clearTimeout(timeout)
+  }, [room?.partnerUnlocked])
+
   async function run(task: () => Promise<unknown>) {
     if (busy || !connected) return
     setBusy(true)
@@ -167,12 +180,13 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
 
   return <>
     <header className="section-head room-heading">
-      <div><p className="kicker"><span className={connected ? 'status-dot online' : 'status-dot'} />{connected ? '실시간 모임' : '연결 복구 중'}</p><h1>{room.name}</h1></div>
+      <div><p className="kicker"><span className={connected ? 'status-dot online' : 'status-dot'} />{connected ? '실시간 모임' : '연결 복구 중'}</p><h1>{game.status === 'ended' ? room.name : <button type="button" className="egg-heading" {...discoverPartner}>{room.name}</button>}</h1></div>
       <div className="button-row"><span className="badge"><Users size={15} /> {roster.length}명</span>
         <button className="secondary" onClick={leave}><DoorOpen size={17} /> 홈</button></div>
     </header>
     {!connected || (!host && !hostOnline) ? <p className="notice" role="status"><WifiOff size={17} />{!connected ? '인터넷 연결이 복구되면 화면이 갱신돼요.' : '진행자가 다시 연결되면 차례를 이어갈 수 있어요.'}</p> : null}
     {error && <p className="notice" role="alert">{error}</p>}
+    {partnerNotice && <p className="notice card-partner egg-unlock-notice" role="status">숨겨진 일곱 번째 카드가 발견되었습니다!</p>}
     {game.status === 'lobby' && <>
       <Opening />
       <div className={host ? 'lobby-grid' : 'lobby-grid single'}>
@@ -208,7 +222,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
         {openPick ? <h2 className="spaced">누구나 자유롭게 카드를 선택할 수 있어요!</h2> :
           canAct ? <h2 className="spaced">나누고 싶은 카드 한 장을 골라요</h2> :
           <p className="panel waiting" role="status">{members[game.current]?.name || '진행자'}님의 카드 선택을 기다리고 있어요.</p>}
-        <Cards onCard={card => act('pick', card)} disabled={actionDisabled} available={card => eligible(room, card).length > 0} />
+        <Cards deck={roomCards(room)} onCard={card => act('pick', card)} disabled={actionDisabled} available={card => eligible(room, card).length > 0} />
         {!eligible(room).length && <p className="notice">선택할 질문이 없어요. 다른 난이도를 사용하거나 진행자가 사용 기록을 초기화할 수 있어요.</p>}
       </>}
       {game.awaiting != null && <p className="notice">진행자가 다음 참여자를 고르고 있어요.</p>}

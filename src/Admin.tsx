@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { ChevronDown, Clock3, Download, Settings2, Upload } from 'lucide-react'
 import Papa from 'papaparse'
-import { advance, bank, cardIds, cards, eligible, levels, modes, removeMember, resetRound, reveal, timerTypes,
+import { advance, bank, roomCards, cards, eligible, levels, modes, removeMember, resetRound, reveal, timerTypes,
   type Card, type Level, type Question, type Room, type Settings, type Timer, type TimerType } from './game'
 import { changeRoom, eraseRoom, node, remove } from './firebase'
 import { useClock } from './ui'
@@ -41,6 +41,7 @@ export function Admin({ code, room, now, disabled, bank: rows, queue, presence, 
   const [chosen, setChosen] = useState('')
   const file = useRef<HTMLInputElement>(null)
   const { game, settings } = room
+  const cardIds = roomCards(room)
   const playing = game.status === 'playing'
   const upcoming = game.order?.length ? game.order : Object.keys(room.members)
   const updateSettings = (patch: Partial<Settings>) => void edit(latest => ({ ...latest, settings: { ...latest.settings, ...patch } }))
@@ -163,7 +164,7 @@ export function Admin({ code, room, now, disabled, bank: rows, queue, presence, 
           if (Number.isInteger(limit) && limit >= Math.max(2, Object.keys(room.members).length) && limit <= 80) updateSettings({ limit })
           else e.target.value = String(settings.limit)
         }} /></label>
-      </div><div className="check-row spaced">{cardIds.map(card => <label key={card}><input type="checkbox" checked={settings.cards[card]} onChange={e => updateSettings({ cards: { ...settings.cards, [card]: e.target.checked } })} />{cards[card][0]} <small>({eligible(room, card).length}개 가능)</small></label>)}</div></section>
+      </div><div className="check-row spaced">{cardIds.map(card => <label key={card}><input type="checkbox" checked={settings.cards[card] ?? true} onChange={e => updateSettings({ cards: { ...settings.cards, [card]: e.target.checked } })} />{cards[card][0]} <small>({eligible(room, card).length}개 가능)</small></label>)}</div></section>
       {playing && <section><h3>현재 차례</h3>
         {(game.question || game.event) && <p>{(game.event || game.question)?.text}</p>}
         {game.current && <button className="secondary spaced" onClick={() => {

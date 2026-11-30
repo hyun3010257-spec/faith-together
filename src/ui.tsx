@@ -2,14 +2,14 @@ import { BookOpen, Footprints, HandHeart, Heart, MessageCircle, Sparkles } from 
 import { cardIds, cards, levels, type Card, type Question } from './game'
 import { useEffect, useState } from 'react'
 
-const icons = { grateful: Heart, word: BookOpen, blessing: HandHeart, open: MessageCircle, practice: Footprints }
+const icons = { grateful: Heart, word: BookOpen, blessing: HandHeart, open: MessageCircle, practice: Footprints, partner: Sparkles }
 export function CardIcon({ card, size = 24 }: { card: Card; size?: number }) {
   if (card === 'prayer') return <span className="prayer-icon" style={{ fontSize: size * .84 }} aria-hidden="true">🙏</span>
   const Icon = icons[card]
   return <Icon size={size} strokeWidth={1.65} aria-hidden="true" />
 }
-export function Cards({ onCard, available, disabled = false }: { onCard: (card: Card) => void; available?: (card: Card) => boolean; disabled?: boolean }) {
-  return <div className="cards">{cardIds.map(card => {
+export function Cards({ onCard, available, disabled = false, deck = cardIds }: { onCard: (card: Card) => void; available?: (card: Card) => boolean; disabled?: boolean; deck?: readonly Card[] }) {
+  return <div className="cards">{deck.map(card => {
     const enabled = !available || available(card)
     return <button type="button" className={`card card-${card}`} key={card} onClick={() => onCard(card)} disabled={!enabled || disabled}>
       <span className="card-icon"><CardIcon card={card} /></span>

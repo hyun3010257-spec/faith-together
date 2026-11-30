@@ -4,6 +4,7 @@ import { Cards, CardIcon, QuestionCard, audioPreferences, playChime, setBackgrou
 import { cards, defaults, levels, validName, type Card, type Level, type Question } from './game'
 import { codePattern, configured, createRoom, identify, requestJoin } from './firebase'
 import { RoomView, type Session } from './RoomView'
+import { EggEffect, HiddenFish, HomeEggDialog, MustardSeed, useHomeEggs } from './EasterEggs'
 
 type Page = 'home' | 'create' | 'join' | 'help' | 'cards' | 'practice' | 'settings'
 const initialCode = new URLSearchParams(location.search).get('room')?.toUpperCase() || ''
@@ -11,6 +12,7 @@ function storedRoom(): Session | undefined {
   try { return JSON.parse(localStorage.getItem('faith.room') || 'null') ?? undefined } catch { return undefined }
 }
 export function App() {
+  const eggs = useHomeEggs()
   const [page, setPage] = useState<Page>(codePattern.test(initialCode) ? 'join' : 'home')
   const [session, setSession] = useState<Session | undefined>(() => {
     const stored = storedRoom()
@@ -77,9 +79,10 @@ export function App() {
     if (key === 'music') setBackground(value)
     else if (value) playChime()
   }
+  const home = !session && page === 'home'
   return <>
     <header className="topbar"><div className="shell topbar-inner">
-      <button className="brand" onClick={() => session ? undefined : go('home')} aria-label="홈">
+      <button className="brand" {...(home ? eggs.logo : {})} onClick={() => { if (home) eggs.logo.onClick(); else if (!session) go('home') }} aria-label="홈">
         <span className="brand-mark"><HeartHandshake size={20} strokeWidth={1.7} /></span><span>우리, 믿음으로 잇다</span>
       </button>
       <div className="top-actions">
@@ -87,11 +90,11 @@ export function App() {
         <button className="icon-button" onClick={() => setDark(!dark)} aria-label={dark ? '라이트 모드' : '다크 모드'}>{dark ? <Sun size={19} /> : <Moon size={19} />}</button>
       </div>
     </div></header>
-    <main className="shell main">
+    <main className={home && eggs.effect?.kind === 'burst' ? 'shell main egg-shake' : 'shell main'}>
       {session ? <RoomView key={session.code} session={session} leave={exit} /> : page === 'home' ? <>
         <section className="hero">
           <div className="hero-content"><div className="hero-label"><Sparkles size={15} /> FAITH TOGETHER</div>
-            <h1>우리, 믿음으로<br /><em>잇다<span>.</span></em></h1>
+            <h1><button type="button" className="egg-heading" {...eggs.title}>우리, 믿음으로<br /><em>잇다<span>.</span></em></button></h1>
             <p>서로를 알아가고, 함께 복음을 향해</p>
             <div className="hero-actions"><button className="primary" onClick={() => go('create')}><Plus size={19} /> 모임방 만들기</button>
               <button className="light-button" onClick={() => go('join')}><ScanLine size={19} /> 모임방 참여하기</button></div>
@@ -103,6 +106,7 @@ export function App() {
             <div className="art-card art-right"><CardIcon card="prayer" size={54} /></div>
             <div className="art-card art-front"><span className="art-line">FAITH TOGETHER</span><span className="art-heart"><CardIcon card="grateful" size={53} /></span><strong>감사</strong><span className="art-dot">✦</span></div>
           </div>
+          <HiddenFish onDiscover={() => eggs.open('fish')} />
         </section>
         <section className="home-secondary" aria-label="더 둘러보기">
           <button className="tile" onClick={() => go('help')}><span className="tile-icon mint"><CircleHelp size={22} /></span><span><strong>게임 방법</strong><small>함께 나누는 순서와 진행 안내</small></span></button>
@@ -146,7 +150,12 @@ export function App() {
         </section>}
       </>}
     </main>
-    <footer className="shell footer"><span>FAITH TOGETHER</span><span>2027 전도폭발 청년 공동체</span></footer>
+    <footer className="shell footer">
+      {home ? <button type="button" className="egg-footer-name" {...eggs.footer}>FAITH TOGETHER 2027</button> : <span>FAITH TOGETHER</span>}
+      {home && <MustardSeed complete={() => eggs.open('mustard')} />}
+      <span>2027 전도폭발 청년 공동체</span>
+    </footer>
+    {home && <><EggEffect effect={eggs.effect?.kind ?? null} /><HomeEggDialog egg={eggs.dialog} close={eggs.close} /></>}
   </>
 }
 

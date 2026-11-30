@@ -1,0 +1,182 @@
+[
+  {
+    "id": "partner-1",
+    "card": "partner",
+    "text": "하나님께서 우리를 함께 모이게 하신 이유는 무엇일까요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-2",
+    "card": "partner",
+    "text": "우리는 서로에게 어떤 신앙의 동역자가 될 수 있을까요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-3",
+    "card": "partner",
+    "text": "하나님 나라를 위해 함께 도전하고 싶은 것은 무엇인가요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-4",
+    "card": "partner",
+    "text": "우리 공동체를 통해 하나님께서 이루시기를 소망하는 것은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-5",
+    "card": "partner",
+    "text": "서로의 믿음을 세워주기 위해 무엇을 할 수 있을까요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-6",
+    "card": "partner",
+    "text": "최근 누군가의 도움으로 믿음이 자랐다고 느낀 순간은 언제였나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-7",
+    "card": "partner",
+    "text": "내가 받은 은사 중 공동체와 나눌 수 있는 것은 무엇인가요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-8",
+    "card": "partner",
+    "text": "처음 온 사람을 함께 환영하려면 어떤 작은 행동을 할 수 있을까요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-9",
+    "card": "partner",
+    "text": "이번 주 서로를 위해 실천할 수 있는 작은 약속은 무엇인가요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-10",
+    "card": "partner",
+    "text": "지친 동역자에게 어떤 말이나 행동이 힘이 될까요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-11",
+    "card": "partner",
+    "text": "함께 기도하면서 새롭게 발견한 것은 무엇인가요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-12",
+    "card": "partner",
+    "text": "우리 공동체가 이웃에게 먼저 다가갈 수 있는 방법은 무엇인가요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-13",
+    "card": "partner",
+    "text": "역할이나 생각이 다를 때 어떻게 서로를 존중할 수 있을까요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-14",
+    "card": "partner",
+    "text": "편하게 도움을 요청할 수 있는 공동체를 만들려면 무엇이 필요할까요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-15",
+    "card": "partner",
+    "text": "함께 섬긴 경험 중 다시 떠올리고 싶은 장면은 무엇인가요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-16",
+    "card": "partner",
+    "text": "앞에 드러나지 않는 섬김을 어떻게 알아보고 격려할 수 있을까요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-17",
+    "card": "partner",
+    "text": "계획대로 풀리지 않을 때 동역자들과 어떻게 마음을 모을 수 있을까요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-18",
+    "card": "partner",
+    "text": "서로의 다름이 사역에 도움이 되었던 경험이 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-19",
+    "card": "partner",
+    "text": "복음에 관해 궁금해하는 친구를 함께 어떻게 도울 수 있을까요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "partner-20",
+    "card": "partner",
+    "text": "오늘 나눈 이야기 중 공동체가 함께 기억하고 싶은 것은 무엇인가요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  }
+]
