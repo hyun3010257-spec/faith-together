@@ -80,6 +80,18 @@ export async function changeRoom(code: string, edit: (room: Room) => Room) {
   if (!result.committed || !result.snapshot.exists()) throw new Error('모임 정보를 갱신할 수 없어요.')
 }
 
+export async function submitAction(code: string, uid: string, action: Action) {
+  try {
+    await set(node(`actions/${code}/${uid}`), action)
+  } catch (error) {
+    if (action.type === 'pick' && /permission.denied/i.test(String(error))) {
+      const revision = await get(node(`rooms/${code}/game/rev`))
+      if (revision.val() > action.rev) return
+    }
+    throw error
+  }
+}
+
 export function hostInbox(code: string, host: string, report: (error: unknown) => void) {
   function inbox<T>(path: string, process: (uid: string, item: T) => Promise<void>) {
     const target = node(path)

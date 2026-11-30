@@ -127,8 +127,8 @@ export function App() {
         </section>}
         {page === 'help' && <section className="panel narrow"><h1>게임 방법</h1><ol className="steps">
           <li><strong>모임에 들어가요</strong><p>진행자가 공유한 QR 또는 6자리 코드를 사용하고, 닉네임을 정한 뒤 준비 완료를 눌러요.</p></li>
-          <li><strong>내 차례에 카드를 골라요</strong><p>여섯 카드 중 하나를 고르면 같은 질문이 모두의 화면에 나타나요. 질문 변경권은 기본 두 번이에요.</p></li>
-          <li><strong>편한 만큼 나눠요</strong><p>같은 자리에서 목소리로 나눠요. 답변이 부담스러우면 언제든 PASS를 눌러 차례를 넘길 수 있어요.</p></li>
+          <li><strong>나누고 싶은 카드를 골라요</strong><p>자유 참여 모드에서는 누구나 여섯 카드 중 하나를 고를 수 있어요. 한 사람이 먼저 고르면 같은 질문이 모두의 화면에 나타나요. 질문 변경권은 기본 두 번이에요.</p></li>
+          <li><strong>편한 만큼 나눠요</strong><p>같은 자리에서 목소리로 나눠요. 답변이 부담스러우면 질문 건너뛰기로 다음 카드로 넘어갈 수 있어요.</p></li>
           <li><strong>함께 들어요</strong><p>공감과 축복을 반응으로 전하고, 이야기를 보태고 싶다면 ‘함께 나눌래요’를 눌러요.</p></li>
         </ol></section>}
         {page === 'cards' && <section><h1>질문 카드 미리보기</h1><Cards onCard={setFilter} />

@@ -138,10 +138,11 @@ export function Admin({ code, room, now, disabled, bank: rows, queue, presence, 
       </section>
       <section><h3>차례와 질문 설정</h3><div className="form-grid">
         <label>참여 순서<select value={settings.mode} onChange={e => {
-          const mode = e.target.value as Settings['mode']
+          const mode = e.target.value as keyof typeof modes
+          const seed = Math.random()
           updateGame(latest => {
             const changed = { ...latest, settings: { ...latest.settings, mode } }
-            if (latest.game.awaiting != null && mode !== 'host') return advance(changed, latest.game.awaiting, 0, undefined, false)
+            if (latest.game.awaiting != null) return advance(changed, latest.game.awaiting, seed, undefined, false)
             if (latest.game.status !== 'playing') return changed
             const game = latest.game
             if (mode === 'open' && !game.question) {
@@ -149,12 +150,12 @@ export function Admin({ code, room, now, disabled, bank: rows, queue, presence, 
             }
             if (mode !== 'open' && !game.current) {
               const order = (game.order || []).filter(id => latest.members[id])
-              const current = order[0] || latest.host
+              const current = order[mode === 'random' ? Math.floor(seed * order.length) : 0] || latest.host
               return { ...changed, game: { ...game, rev: game.rev + 1, current, order: order.filter(id => id !== current) } }
             }
             return changed
           })
-        }}>{Object.entries(modes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        }}>{!(settings.mode in modes) && <option value={settings.mode} disabled>이전 진행 방식</option>}{Object.entries(modes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label>질문 난이도<select value={settings.level} onChange={e => updateSettings({ level: e.target.value as Settings['level'] })}><option value="all">모든 난이도</option>{Object.entries(levels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label>차례당 질문 변경권<select value={settings.passes} onChange={e => updateSettings({ passes: Number(e.target.value) })}>{Array.from({ length: 6 }, (_, n) => <option key={n} value={n}>{n}회</option>)}</select></label>
         <label>최대 참여 인원<input type="number" min={2} max={80} defaultValue={settings.limit} onBlur={e => {
@@ -165,6 +166,10 @@ export function Admin({ code, room, now, disabled, bank: rows, queue, presence, 
       </div><div className="check-row spaced">{cardIds.map(card => <label key={card}><input type="checkbox" checked={settings.cards[card]} onChange={e => updateSettings({ cards: { ...settings.cards, [card]: e.target.checked } })} />{cards[card][0]} <small>({eligible(room, card).length}개 가능)</small></label>)}</div></section>
       {playing && <section><h3>현재 차례</h3>
         {(game.question || game.event) && <p>{(game.event || game.question)?.text}</p>}
+        {game.current && <button className="secondary spaced" onClick={() => {
+          const seed = Math.random()
+          updateGame(latest => latest.game.rev === game.rev ? advance(latest, false, seed, undefined, false) : latest)
+        }}>강제 다음 카드 진행</button>}
         {game.event ? <button className="primary" onClick={() => updateGame(latest => ({ ...latest, timer: undefined, game: { ...latest.game, event: undefined, rev: latest.game.rev + 1 } }))}>모두의 질문 끝내기</button> : <>
           <div className="button-row">
             <label className="inline-label">다음 참여자<select value={next} onChange={e => setNext(e.target.value)}><option value="">선택해 주세요</option>{upcoming.filter(id => room.members[id]).map(id => <option key={id} value={id}>{room.members[id].name}</option>)}</select></label>

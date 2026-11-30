@@ -3,8 +3,8 @@ import { Check, Copy, DoorOpen, Play, QrCode, Signal, Users, WifiOff } from 'luc
 import QRCode from 'qrcode'
 import { Cards, Opening, QuestionCard, playChime, useClock } from './ui'
 import { Admin, TimerDisplay } from './Admin'
-import { applyAction, bank, cards, eligible, reactions, resetRound, type Action, type Card, type Member, type Room } from './game'
-import { changeRoom, hostInbox, identify, node, remove, serverTimestamp, set, trackPresence, watch } from './firebase'
+import { advance, applyAction, bank, cards, eligible, reactions, resetRound, type Action, type Card, type Member, type Room } from './game'
+import { changeRoom, hostInbox, identify, node, remove, serverTimestamp, set, submitAction, trackPresence, watch } from './firebase'
 
 export type Session = { code: string; uid: string; requested?: boolean }
 type Presence = Record<string, Record<string, number>>
@@ -33,6 +33,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   const [sessionError, setSessionError] = useState('')
   const opened = useRef(false)
   const offline = useRef<Record<string, number>>({})
+  const recoveredRevision = useRef<number | undefined>(undefined)
   const lastQuestion = useRef<string | undefined>(undefined)
   const localNow = useClock()
   const now = localNow + offset
@@ -103,6 +104,18 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
     }
   }, [room?.members, presence, connected])
 
+  useEffect(() => {
+    const game = room?.game
+    if (!host || !connected || !game?.question || game.status !== 'playing' || game.paused || game.awaiting != null ||
+      presence[game.current] || !offline.current[game.current] || localNow - offline.current[game.current] < 20000 ||
+      recoveredRevision.current === game.rev) return
+    recoveredRevision.current = game.rev
+    const seed = Math.random()
+    void changeRoom(code, latest => latest.game.rev === game.rev
+      ? advance(latest, false, seed, undefined, false)
+      : latest).catch(report)
+  }, [room, host, connected, code, presence, localNow])
+
   async function run(task: () => Promise<unknown>) {
     if (busy || !connected) return
     setBusy(true)
@@ -124,7 +137,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   const openPick = settings.mode === 'open' && game.current === ''
   const hostOnline = !!presence[room.host]
   const available = connected && !busy && (host || hostOnline)
-  const canAct = (isMine || host || openPick) && !game.paused && !game.event && game.awaiting == null
+  const canAct = (isMine || openPick) && !game.paused && (!game.event || openPick) && game.awaiting == null
   const upcoming = (game.order || []).filter(id => members[id])
   const manual = settings.mode === 'host' || settings.mode === 'player'
   const choices = upcoming.length ? upcoming : roster.map(([id]) => id)
@@ -138,9 +151,9 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
     const action: Action = { type, rev: room.game.rev, ...(card ? { card } : {}), ...(selectedNext ? { next: selectedNext } : {}) }
     if (host) {
       const seed = Math.random()
-      void edit(latest => applyAction(latest, uid, action, seed))
+      void edit(latest => latest.game.rev === action.rev ? applyAction(latest, uid, action, seed) : latest)
     } else {
-      void run(() => set(node(`actions/${code}/${uid}`), action))
+      void run(() => submitAction(code, uid, action))
     }
   }
   function respond(kind: number) {
@@ -189,21 +202,25 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
         <TimerDisplay timer={room.timer} offset={offset} />
       </div>
       {game.paused && <p className="notice" role="status">진행자가 모임을 잠시 멈췄어요.</p>}
-      {game.event || game.question ? <QuestionCard key={(game.event || game.question)!.id} question={(game.event || game.question)!} /> :
-        canAct ? <><div className="section-head spaced"><h2>{openPick || isMine ? '나누고 싶은 카드 한 장을 골라요' : '현재 차례의 카드 선택'}</h2></div>
-          <Cards onCard={card => act('pick', card)} disabled={actionDisabled} available={card => eligible(room, card).length > 0} />
-          {!eligible(room).length && <p className="notice">선택할 질문이 없어요. 다른 난이도를 사용하거나 진행자가 사용 기록을 초기화할 수 있어요.</p>}</> :
+      {(game.event || game.question) && <QuestionCard key={(game.event || game.question)!.id} question={(game.event || game.question)!} />}
+      {game.question && !game.event && <p className="notice" role="status">나눔 진행 중 · 카드 선택자 {members[game.current]?.name} · 질문 변경권 {game.remaining}회</p>}
+      {!game.question && (!game.event || openPick) && <>
+        {openPick ? <h2 className="spaced">누구나 자유롭게 카드를 선택할 수 있어요!</h2> :
+          canAct ? <h2 className="spaced">나누고 싶은 카드 한 장을 골라요</h2> :
           <p className="panel waiting" role="status">{members[game.current]?.name || '진행자'}님의 카드 선택을 기다리고 있어요.</p>}
+        <Cards onCard={card => act('pick', card)} disabled={actionDisabled} available={card => eligible(room, card).length > 0} />
+        {!eligible(room).length && <p className="notice">선택할 질문이 없어요. 다른 난이도를 사용하거나 진행자가 사용 기록을 초기화할 수 있어요.</p>}
+      </>}
       {game.awaiting != null && <p className="notice">진행자가 다음 참여자를 고르고 있어요.</p>}
-      {canAct && <div className="action-line">
-        {game.question && <><span className="badge">질문 변경권 {game.remaining}회</span>
-          <button className="secondary" disabled={actionDisabled || !game.remaining || !eligible(room, game.question.card).length} onClick={() => act('replace')}>질문 변경</button>
+      {canAct && !openPick && <div className="action-line">
+        {game.question && <>
+          <button className="secondary" disabled={actionDisabled || !game.remaining || !eligible(room, game.question.card).length} onClick={() => act('replace')}>질문 바꾸기</button>
           {!eligible(room, game.question.card).length && <span className="muted">이 카드의 질문이 모두 공개됐어요.</span>}</>}
         {allowNext && <label className="inline-label">다음 참여자<select value={selectedNext} onChange={e => setNext(e.target.value)}><option value="">선택해 주세요</option>{choices.map(id => <option key={id} value={id}>{members[id].name}</option>)}</select></label>}
-        {!openPick && <button className="secondary" disabled={actionDisabled} onClick={() => act('pass', undefined)}>PASS</button>}
-        {game.question && <button className="primary" disabled={actionDisabled || (!!mustChoose && !selectedNext)} onClick={() => act('done')}>나눔 완료</button>}
-        {pending && <span role="status">요청 처리 중…</span>}
+        <button className="secondary" disabled={actionDisabled} onClick={() => act('pass')}>질문 건너뛰기</button>
+        {game.question && <button className="primary" disabled={actionDisabled || (!!mustChoose && !selectedNext)} onClick={() => act('done')}>나눔 완료 및 다음 카드</button>}
       </div>}
+      {pending && <p role="status">요청 처리 중…</p>}
       <section className="panel reaction-panel"><h2>마음을 전해요</h2><div className="button-row">{reactions.map((label, i) => <button key={label} className="reaction" disabled={!available || localNow - lastReaction < 2000} onClick={() => respond(i)}>{label}</button>)}</div>
         <div className="reaction-floats" aria-live="polite">{Object.entries(reactionLog).filter(([id, item]) => members[id] && now - item.at >= -1000 && now - item.at < 2300).map(([id, item]) => <span key={`${id}-${item.at}`}>{members[id].name} · {reactions[item.kind]}</span>)}</div></section>
     </>}
