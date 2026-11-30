@@ -1,0 +1,136 @@
+import records from './questions.json' with { type: 'json' }
+
+export const cards = {
+  grateful: ['감사', '은혜의 순간을 발견해요'],
+  word: ['말씀', '마음에 남은 말씀을 나눠요'],
+  blessing: ['축복', '서로에게 힘을 전해요'],
+  prayer: ['기도', '함께 마음을 모아요'],
+  open: ['자유 질문', '서로의 믿음을 알아가요'],
+  practice: ['실천', '믿음을 삶으로 이어가요'],
+} as const
+export type Card = keyof typeof cards
+export const cardIds = Object.keys(cards) as Card[]
+export const levels = { light: '가벼운 질문', normal: '일반 질문', deep: '깊은 질문' }
+export type Level = keyof typeof levels
+export type Question = { id: string; card: Card; text: string; level: Level; active: boolean; special: boolean; source: 'default' | 'custom' }
+export const defaults = records as Question[]
+export const modes = { entry: '입장 순서', random: '랜덤 순서', host: '진행자가 선택', player: '현재 참여자가 선택' }
+export const timerTypes = { pick: '카드 선택', share: '개인 나눔', extra: '추가 나눔', event: '모두의 질문' }
+export type TimerType = keyof typeof timerTypes
+export const reactions = ['아멘', '공감해요', '기도할게요', '감사해요', '축복해요', '함께 나눌래요'] as const
+export type Member = { name: string; joinedAt: number }
+export type Settings = {
+  limit: number; locked: boolean; mode: keyof typeof modes; passes: number; level: Level | 'all';
+  cards: Record<Card, boolean>; events: boolean; every: number; durations: Record<TimerType, number>;
+}
+export type Game = {
+  rev: number; status: 'lobby' | 'playing' | 'ended'; paused: boolean;
+  current: string; order?: string[]; round: number; remaining: number; shared: number;
+  question?: Question; event?: Question; awaiting?: boolean | null; used?: Record<string, true>; usedCards?: Partial<Record<Card, true>>;
+}
+export type Timer = { kind: TimerType; end: number; left: number; resume?: boolean }
+export type Room = {
+  host: string; name: string; createdAt: number; settings: Settings; game: Game; timer?: Timer;
+  members: Record<string, Member>; admitted?: Record<string, true>; banned?: Record<string, true>;
+  questions?: Record<string, Question | { id: string; removed: true }>;
+}
+export type Action = { type: 'pick' | 'replace' | 'pass' | 'done'; rev: number; card?: Card; next?: string }
+export const initialSettings: Settings = {
+  limit: 60, locked: false, mode: 'entry', passes: 2, level: 'all',
+  cards: { grateful: true, word: true, blessing: true, prayer: true, open: true, practice: true },
+  events: true, every: 5, durations: { pick: 30, share: 120, extra: 60, event: 300 },
+}
+export const validName = (value: string) => value.trim().length > 0 && value.trim().length <= 20 && !/[\u0000-\u001f\u007f]/.test(value)
+export const bank = (room: Room) => {
+  const combined: Record<string, Question | { id: string; removed: true }> = Object.fromEntries(defaults.map(q => [q.id, q]))
+  Object.assign(combined, room.questions)
+  return Object.values(combined).filter((q): q is Question => !('removed' in q))
+}
+export const eligible = (room: Room, card?: Card, special = false) => bank(room).filter(q =>
+  q.active && q.special === special && !room.game.used?.[q.id] &&
+  (special || (room.settings.cards[q.card] && (!card || card === q.card) && (room.settings.level === 'all' || room.settings.level === q.level))))
+const choose = <T,>(options: T[], seed: number): T | undefined => options[Math.floor(seed * options.length)]
+
+function orderFor(room: Room, seed: number) {
+  const ordered = Object.keys(room.members).sort((a, b) => room.members[a].joinedAt - room.members[b].joinedAt || a.localeCompare(b))
+  if (room.settings.mode === 'random') {
+    let state = Math.floor(seed * 4294967296)
+    for (let i = ordered.length - 1; i > 0; i--) {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+      const j = Math.floor((state / 4294967296) * (i + 1))
+      ;[ordered[i], ordered[j]] = [ordered[j], ordered[i]]
+    }
+  }
+  return ordered
+}
+
+export function makeRoom(host: string, name: string, nickname: string, now: number): Room {
+  return { host, name, createdAt: now, settings: initialSettings,
+    members: { [host]: { name: nickname, joinedAt: now } }, admitted: { [host]: true },
+    game: { rev: 0, status: 'lobby', paused: false, current: '', round: 0, shared: 0, remaining: 2 },
+  }
+}
+
+export function resetRound(room: Room, seed: number, preferred?: string): Room {
+  const order = orderFor(room, seed)
+  const manual = room.settings.mode === 'host' || room.settings.mode === 'player'
+  const current = manual && preferred && order.includes(preferred) ? preferred : order[0]
+  const { question: _question, event: _event, awaiting: _awaiting, ...game } = room.game
+  return { ...room, timer: undefined, game: { ...game, status: 'playing', paused: false, rev: game.rev + 1,
+    round: game.round + 1, current, order: order.filter(id => id !== current), remaining: room.settings.passes } }
+}
+
+export function removeMember(room: Room, id: string, seed: number): Room {
+  if (room.host === id || !room.members[id]) return room
+  const members = { ...room.members }
+  delete members[id]
+  const changed = { ...room, members, banned: { ...room.banned, [id]: true as const } }
+  if (room.game.current === id && room.game.status === 'playing') {
+    return advance(changed, false, seed, undefined, false)
+  }
+  return { ...changed, game: { ...room.game, order: (room.game.order || []).filter(uid => uid !== id) } }
+}
+
+export function advance(room: Room, completed: boolean, seed: number, preferred?: string, requireChoice = true, overrideOrder = false): Room {
+  const old = room.game
+  let order = (old.order || []).filter(id => room.members[id])
+  const newRound = order.length === 0
+  if (newRound) order = orderFor(room, seed)
+  const manual = overrideOrder || room.settings.mode === 'host' || room.settings.mode === 'player'
+  if (requireChoice && room.settings.mode === 'player' && !order.includes(preferred || '') && order.length > 1) {
+    throw new Error('다음 참여자를 선택해 주세요.')
+  }
+  let current = manual && preferred && order.includes(preferred) ? preferred : order[0]
+  if (newRound && !(manual && preferred) && current === old.current && order.length > 1) current = order[1]
+  const { question: _question, event: _event, awaiting: _awaiting, ...game } = old
+  const shared = old.shared + Number(completed)
+  const event = completed && room.settings.events && shared % room.settings.every === 0 ? choose(eligible(room, undefined, true), seed) : undefined
+  return { ...room, timer: undefined, game: { ...game, rev: old.rev + 1, current, order: order.filter(id => id !== current),
+    round: old.round + Number(newRound), remaining: room.settings.passes, shared,
+    ...(event ? { event, used: { ...game.used, [event.id]: true } } : {}) } }
+}
+
+export function applyAction(room: Room, actor: string, action: Action, seed: number): Room {
+  const { game } = room
+  if (!room.members[actor] || (actor !== room.host && actor !== game.current) || game.rev !== action.rev ||
+      game.status !== 'playing' || game.paused || game.event || game.awaiting != null) throw new Error('현재 화면에서 실행할 수 없는 요청이에요.')
+  if (action.type === 'pass' || action.type === 'done') {
+    if (action.type === 'done' && !game.question) throw new Error('먼저 질문 카드를 선택해 주세요.')
+    if (room.settings.mode === 'host' && actor !== room.host) return { ...room, game: { ...game, rev: game.rev + 1, awaiting: action.type === 'done' } }
+    return advance(room, action.type === 'done', seed, action.next, action.type === 'done' && (actor !== room.host || Boolean(action.next)))
+  }
+  const replacing = action.type === 'replace'
+  if (replacing ? !game.question || game.remaining <= 0 : Boolean(game.question) || !action.card) {
+    throw new Error('현재 질문을 바꿀 수 없어요.')
+  }
+  const question = choose(eligible(room, replacing ? game.question?.card : action.card), seed)
+  if (!question) throw new Error('이 카드의 남은 질문이 없어요. 진행자에게 알려 주세요.')
+  return reveal(room, question, game.remaining - Number(replacing))
+}
+
+export function reveal(room: Room, question: Question, remaining = room.game.remaining): Room {
+  return { ...room, timer: undefined, game: { ...room.game, rev: room.game.rev + 1, remaining, question,
+    used: { ...room.game.used, [question.id]: true },
+    usedCards: { ...room.game.usedCards, [question.card]: true } } }
+}
+

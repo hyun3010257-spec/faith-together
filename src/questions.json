@@ -1,0 +1,1127 @@
+[
+  {
+    "id": "grateful-1",
+    "card": "grateful",
+    "text": "요즘 하나님께 가장 감사한 것은 무엇인가요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-2",
+    "card": "grateful",
+    "text": "당연하게 여겼지만 돌아보니 감사한 것은 무엇인가요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-3",
+    "card": "grateful",
+    "text": "최근 일상에서 하나님의 은혜를 느꼈던 순간은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-4",
+    "card": "grateful",
+    "text": "힘든 상황에서도 발견했던 감사가 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-5",
+    "card": "grateful",
+    "text": "올해 하나님께 가장 감사했던 일은 무엇인가요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-6",
+    "card": "grateful",
+    "text": "오늘 감사한 일 세 가지를 나누어 주세요.",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-7",
+    "card": "grateful",
+    "text": "이번 주에 나를 웃게 한 일은 무엇인가요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-8",
+    "card": "grateful",
+    "text": "오늘 어떤 사람에게 고맙다고 말하고 싶나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-9",
+    "card": "grateful",
+    "text": "기분 좋은 하루를 만들어 준 작은 일은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-10",
+    "card": "grateful",
+    "text": "최근 자연을 보며 감사했던 순간은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-11",
+    "card": "grateful",
+    "text": "함께 식사하며 기억에 남은 순간은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-12",
+    "card": "grateful",
+    "text": "다시 해보고 싶을 만큼 즐거웠던 일은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-13",
+    "card": "grateful",
+    "text": "요즘 마음을 편안하게 해주는 것은 무엇인가요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-14",
+    "card": "grateful",
+    "text": "믿음의 공동체에 감사한 이유는 무엇인가요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-15",
+    "card": "grateful",
+    "text": "기다리던 중에 뜻밖의 도움을 받은 적 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-16",
+    "card": "grateful",
+    "text": "과거에는 알아차리지 못했던 은혜가 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-17",
+    "card": "grateful",
+    "text": "감사를 표현하는 나만의 방법이 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-18",
+    "card": "grateful",
+    "text": "비교하는 마음에서 벗어나 감사했던 경험이 있나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-19",
+    "card": "grateful",
+    "text": "감사하기 어려운 날에 어떤 도움이 필요했나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "grateful-20",
+    "card": "grateful",
+    "text": "돌아보면 아픔과 감사가 함께 있었던 일이 있나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-1",
+    "card": "word",
+    "text": "가장 좋아하는 성경 말씀과 그 이유는?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-2",
+    "card": "word",
+    "text": "최근 나에게 힘이 되었던 말씀은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-3",
+    "card": "word",
+    "text": "평생 기억하고 싶은 성경 말씀은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-4",
+    "card": "word",
+    "text": "지금 지체들에게 나누고 싶은 말씀은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-5",
+    "card": "word",
+    "text": "말씀을 삶에 적용했던 경험이 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-6",
+    "card": "word",
+    "text": "하나님께서 최근 말씀을 통해 깨닫게 하신 것은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-7",
+    "card": "word",
+    "text": "다시 듣고 싶은 성경 이야기는 무엇인가요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-8",
+    "card": "word",
+    "text": "위로가 되는 성경 속 장면이 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-9",
+    "card": "word",
+    "text": "이번 주에 함께 읽고 싶은 말씀은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-10",
+    "card": "word",
+    "text": "말씀을 읽기에 편안한 장소는 어디인가요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-11",
+    "card": "word",
+    "text": "말씀을 기억하는 데 도움이 되는 습관이 있나요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-12",
+    "card": "word",
+    "text": "좋아하는 성경 인물과 함께 하루를 보낸다면 무엇을 하고 싶나요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-13",
+    "card": "word",
+    "text": "어릴 때 들었던 성경 이야기 중 기억나는 것은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-14",
+    "card": "word",
+    "text": "성경을 읽다가 새롭게 발견한 한 문장이 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-15",
+    "card": "word",
+    "text": "어려운 말씀을 만났을 때 누구와 나누고 싶나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-16",
+    "card": "word",
+    "text": "성경 속 예수님의 행동 중 닮고 싶은 모습은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-17",
+    "card": "word",
+    "text": "말씀을 함께 읽으며 생각이 달라진 적이 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-18",
+    "card": "word",
+    "text": "이해하기 어려워도 계속 마음에 남는 말씀이 있나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-19",
+    "card": "word",
+    "text": "용서에 관한 말씀이 관계를 돌아보게 한 적이 있나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "word-20",
+    "card": "word",
+    "text": "하나님의 약속을 기다리는 데 어떤 말씀이 도움이 되나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-1",
+    "card": "blessing",
+    "text": "오른쪽 지체에게 축복의 말을 전해주세요.",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-2",
+    "card": "blessing",
+    "text": "함께하는 지체들에게 감사한 점은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-3",
+    "card": "blessing",
+    "text": "우리 공동체에 바라는 축복은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-4",
+    "card": "blessing",
+    "text": "내가 발견한 지체의 좋은 모습은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-5",
+    "card": "blessing",
+    "text": "서로에게 어떤 신앙의 동역자가 되어주고 싶나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-6",
+    "card": "blessing",
+    "text": "한 사람을 선택하여 진심으로 격려해주세요.",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-7",
+    "card": "blessing",
+    "text": "오늘 이 자리에 있는 모두에게 어떤 인사를 건네고 싶나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-8",
+    "card": "blessing",
+    "text": "최근 들었던 따뜻한 말 한마디를 나눠주세요.",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-9",
+    "card": "blessing",
+    "text": "새로 온 지체에게 모임의 어떤 점을 소개하고 싶나요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-10",
+    "card": "blessing",
+    "text": "바쁜 한 주를 보내는 지체에게 어떤 말을 해주고 싶나요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-11",
+    "card": "blessing",
+    "text": "공동체 안에서 기억나는 작은 친절은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-12",
+    "card": "blessing",
+    "text": "어떤 방식으로 격려를 받으면 힘이 나나요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-13",
+    "card": "blessing",
+    "text": "함께 기뻐하고 싶은 지체의 성취가 있나요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-14",
+    "card": "blessing",
+    "text": "누군가의 섬김 덕분에 편안했던 경험이 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-15",
+    "card": "blessing",
+    "text": "부담 없이 서로를 돌볼 수 있는 방법은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-16",
+    "card": "blessing",
+    "text": "공동체에서 조용히 수고하는 사람을 어떻게 격려할 수 있을까요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-17",
+    "card": "blessing",
+    "text": "힘들어 보이는 사람에게 어떤 도움을 먼저 건네고 싶나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-18",
+    "card": "blessing",
+    "text": "서로 다름을 존중하는 공동체에는 어떤 모습이 있을까요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-19",
+    "card": "blessing",
+    "text": "내가 힘들 때 지체들이 곁에 있어 준 경험이 있나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "blessing-20",
+    "card": "blessing",
+    "text": "말로 위로하기 어려울 때 곁을 지키는 방법은 무엇일까요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-1",
+    "card": "prayer",
+    "text": "요즘 하나님께 가장 많이 하는 기도는?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-2",
+    "card": "prayer",
+    "text": "함께 기도하고 싶은 제목은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-3",
+    "card": "prayer",
+    "text": "하나님께 맡기고 싶지만 아직 내려놓지 못한 것은?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-4",
+    "card": "prayer",
+    "text": "하나님께 응답받았다고 느꼈던 기도가 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-5",
+    "card": "prayer",
+    "text": "요즘 하나님과의 관계에서 회복하고 싶은 부분은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-6",
+    "card": "prayer",
+    "text": "내년 하나님께 기대하는 것은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-7",
+    "card": "prayer",
+    "text": "오늘 감사 기도를 한다면 어떤 말로 시작할까요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-8",
+    "card": "prayer",
+    "text": "하루 중 잠깐 멈춰 기도하기 좋은 때는 언제인가요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-9",
+    "card": "prayer",
+    "text": "기도를 시작할 때 마음을 가다듬는 방법이 있나요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-10",
+    "card": "prayer",
+    "text": "이번 주 우리 공동체를 위해 어떤 기도를 하고 싶나요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-11",
+    "card": "prayer",
+    "text": "자주 기억나는 짧은 기도 문장이 있나요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-12",
+    "card": "prayer",
+    "text": "함께 기도할 때 편안하게 느끼는 방식은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-13",
+    "card": "prayer",
+    "text": "아침을 여는 짧은 기도를 만들어 볼까요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-14",
+    "card": "prayer",
+    "text": "오늘 만난 사람들을 위해 무엇을 기도하고 싶나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-15",
+    "card": "prayer",
+    "text": "나의 결정을 앞두고 어떤 기도를 하고 싶나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-16",
+    "card": "prayer",
+    "text": "기도를 꾸준히 하는 데 어떤 도움이 있으면 좋겠나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-17",
+    "card": "prayer",
+    "text": "다른 사람의 기도로 위로받은 순간이 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-18",
+    "card": "prayer",
+    "text": "기도할 말이 떠오르지 않을 때 어떻게 하나님 앞에 머무나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-19",
+    "card": "prayer",
+    "text": "기도의 응답을 기다리며 배운 것은 무엇인가요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "prayer-20",
+    "card": "prayer",
+    "text": "하나님께 솔직하게 털어놓으며 마음이 달라진 적이 있나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-1",
+    "card": "open",
+    "text": "처음 하나님을 믿게 된 계기는?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-2",
+    "card": "open",
+    "text": "나에게 예수님은 어떤 분이신가요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-3",
+    "card": "open",
+    "text": "나에게 복음이란 무엇인가요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-4",
+    "card": "open",
+    "text": "전도폭발에 관심을 갖게 된 계기는?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-5",
+    "card": "open",
+    "text": "신앙생활을 하면서 가장 기뻤던 순간은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-6",
+    "card": "open",
+    "text": "신앙생활에 가장 큰 영향을 준 사람은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-7",
+    "card": "open",
+    "text": "하나님을 의지하기 어려운 순간은 언제인가요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-8",
+    "card": "open",
+    "text": "복음을 전하고 싶은 사람이 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-9",
+    "card": "open",
+    "text": "복음을 전할 때 가장 어려운 부분은?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-10",
+    "card": "open",
+    "text": "하나님과 단둘이 대화할 수 있다면 어떤 이야기를 하고 싶나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-11",
+    "card": "open",
+    "text": "오늘 이 모임에 오면서 어떤 생각이 들었나요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-12",
+    "card": "open",
+    "text": "좋아하는 찬양과 그 이유는 무엇인가요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-13",
+    "card": "open",
+    "text": "교회에서 기억에 남는 첫 만남은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-14",
+    "card": "open",
+    "text": "누군가의 신앙 이야기를 들으며 마음이 따뜻해졌던 때는?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-15",
+    "card": "open",
+    "text": "일상에서 믿음을 떠올리게 하는 물건이나 장소가 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-16",
+    "card": "open",
+    "text": "신앙에 관해 궁금했지만 아직 나누지 못한 주제가 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-17",
+    "card": "open",
+    "text": "복음에 대해 편하게 질문할 수 있으려면 어떤 분위기가 필요할까요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-18",
+    "card": "open",
+    "text": "다른 환경에서 자란 지체에게서 무엇을 배웠나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-19",
+    "card": "open",
+    "text": "믿음에 대한 질문을 안고 있을 때 어떤 이야기가 도움이 됐나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "open-20",
+    "card": "open",
+    "text": "삶의 중요한 결정을 할 때 믿음은 어떤 자리를 차지하나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-1",
+    "card": "practice",
+    "text": "이번 주 실천하고 싶은 믿음의 행동은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-2",
+    "card": "practice",
+    "text": "일상에서 복음을 전할 수 있는 방법은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-3",
+    "card": "practice",
+    "text": "하나님께서 주신 달란트를 복음을 위해 어떻게 사용하고 싶나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-4",
+    "card": "practice",
+    "text": "하나님 나라의 확장을 위해 내가 할 수 있는 일은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-5",
+    "card": "practice",
+    "text": "우리가 함께 복음을 전한다면 어떤 일을 해보고 싶나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-6",
+    "card": "practice",
+    "text": "내년 전도폭발을 통해 어떤 사람이 되고 싶나요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-7",
+    "card": "practice",
+    "text": "우리 공동체가 세상에 어떤 선한 영향력을 끼쳤으면 좋겠나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-8",
+    "card": "practice",
+    "text": "서로를 위해 지속적으로 기도할 수 있는 방법은?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-9",
+    "card": "practice",
+    "text": "이번 주 먼저 인사를 건네고 싶은 사람이 있나요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-10",
+    "card": "practice",
+    "text": "이번 주 할 수 있는 작은 친절 한 가지는 무엇인가요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-11",
+    "card": "practice",
+    "text": "오늘 나눔을 기억할 수 있는 짧은 문장을 만들어 보세요.",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-12",
+    "card": "practice",
+    "text": "주변의 필요를 알아차리기 위해 어떤 질문을 할 수 있을까요?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-13",
+    "card": "practice",
+    "text": "모임에서 새로 온 사람을 환영하는 작은 방법은?",
+    "level": "light",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-14",
+    "card": "practice",
+    "text": "복음을 궁금해하는 친구와 어떤 장소에서 이야기하고 싶나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-15",
+    "card": "practice",
+    "text": "상대의 이야기를 잘 듣기 위해 어떤 것을 실천하고 싶나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-16",
+    "card": "practice",
+    "text": "함께 꾸준히 섬길 수 있는 이웃이나 장소가 있나요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-17",
+    "card": "practice",
+    "text": "실천하기로 한 일을 잊지 않으려면 무엇이 도움이 될까요?",
+    "level": "normal",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-18",
+    "card": "practice",
+    "text": "상대가 편하게 거절할 수 있도록 어떻게 복음 이야기를 제안할까요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-19",
+    "card": "practice",
+    "text": "시간이나 자원을 나누는 데 망설임이 생길 때 어떻게 하겠나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "practice-20",
+    "card": "practice",
+    "text": "복음을 전하는 삶과 일상의 선택을 어떻게 연결하고 싶나요?",
+    "level": "deep",
+    "active": true,
+    "special": false,
+    "source": "default"
+  },
+  {
+    "id": "event-1",
+    "card": "grateful",
+    "text": "오늘 감사한 일 한 가지를 나눠요.",
+    "level": "normal",
+    "active": true,
+    "special": true,
+    "source": "default"
+  },
+  {
+    "id": "event-2",
+    "card": "prayer",
+    "text": "내년 하나님께 기대하는 것을 나눠요.",
+    "level": "normal",
+    "active": true,
+    "special": true,
+    "source": "default"
+  },
+  {
+    "id": "event-3",
+    "card": "prayer",
+    "text": "함께 기도하고 싶은 제목을 나눠요.",
+    "level": "normal",
+    "active": true,
+    "special": true,
+    "source": "default"
+  },
+  {
+    "id": "event-4",
+    "card": "blessing",
+    "text": "서로에게 축복의 말을 전해요.",
+    "level": "normal",
+    "active": true,
+    "special": true,
+    "source": "default"
+  },
+  {
+    "id": "event-5",
+    "card": "practice",
+    "text": "하나님 나라를 위해 함께 실천할 일을 정해요.",
+    "level": "normal",
+    "active": true,
+    "special": true,
+    "source": "default"
+  }
+]
