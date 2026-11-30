@@ -14,7 +14,7 @@ export const levels = { light: '가벼운 질문', normal: '일반 질문', deep
 export type Level = keyof typeof levels
 export type Question = { id: string; card: Card; text: string; level: Level; active: boolean; special: boolean; source: 'default' | 'custom' }
 export const defaults = records as Question[]
-export const modes = { entry: '입장 순서', random: '랜덤 순서', host: '진행자가 선택', player: '현재 참여자가 선택' }
+export const modes = { open: '누구나 먼저 선택', entry: '입장 순서', random: '랜덤 순서', host: '진행자가 선택', player: '현재 참여자가 선택' }
 export const timerTypes = { pick: '카드 선택', share: '개인 나눔', extra: '추가 나눔', event: '모두의 질문' }
 export type TimerType = keyof typeof timerTypes
 export const reactions = ['아멘', '공감해요', '기도할게요', '감사해요', '축복해요', '함께 나눌래요'] as const
@@ -36,7 +36,7 @@ export type Room = {
 }
 export type Action = { type: 'pick' | 'replace' | 'pass' | 'done'; rev: number; card?: Card; next?: string }
 export const initialSettings: Settings = {
-  limit: 60, locked: false, mode: 'entry', passes: 2, level: 'all',
+  limit: 60, locked: false, mode: 'open', passes: 2, level: 'all',
   cards: { grateful: true, word: true, blessing: true, prayer: true, open: true, practice: true },
   events: true, every: 5, durations: { pick: 30, share: 120, extra: 60, event: 300 },
 }
@@ -74,7 +74,7 @@ export function makeRoom(host: string, name: string, nickname: string, now: numb
 export function resetRound(room: Room, seed: number, preferred?: string): Room {
   const order = orderFor(room, seed)
   const manual = room.settings.mode === 'host' || room.settings.mode === 'player'
-  const current = manual && preferred && order.includes(preferred) ? preferred : order[0]
+  const current = room.settings.mode === 'open' ? '' : manual && preferred && order.includes(preferred) ? preferred : order[0]
   const { question: _question, event: _event, awaiting: _awaiting, ...game } = room.game
   return { ...room, timer: undefined, game: { ...game, status: 'playing', paused: false, rev: game.rev + 1,
     round: game.round + 1, current, order: order.filter(id => id !== current), remaining: room.settings.passes } }
@@ -102,6 +102,7 @@ export function advance(room: Room, completed: boolean, seed: number, preferred?
   }
   let current = manual && preferred && order.includes(preferred) ? preferred : order[0]
   if (newRound && !(manual && preferred) && current === old.current && order.length > 1) current = order[1]
+  if (room.settings.mode === 'open' && !overrideOrder) current = ''
   const { question: _question, event: _event, awaiting: _awaiting, ...game } = old
   const shared = old.shared + Number(completed)
   const event = completed && room.settings.events && shared % room.settings.every === 0 ? choose(eligible(room, undefined, true), seed) : undefined
@@ -112,7 +113,8 @@ export function advance(room: Room, completed: boolean, seed: number, preferred?
 
 export function applyAction(room: Room, actor: string, action: Action, seed: number): Room {
   const { game } = room
-  if (!room.members[actor] || (actor !== room.host && actor !== game.current) || game.rev !== action.rev ||
+  const openPick = room.settings.mode === 'open' && game.current === '' && action.type === 'pick'
+  if (!room.members[actor] || (!openPick && actor !== room.host && actor !== game.current) || game.rev !== action.rev ||
       game.status !== 'playing' || game.paused || game.event || game.awaiting != null) throw new Error('현재 화면에서 실행할 수 없는 요청이에요.')
   if (action.type === 'pass' || action.type === 'done') {
     if (action.type === 'done' && !game.question) throw new Error('먼저 질문 카드를 선택해 주세요.')
@@ -125,11 +127,12 @@ export function applyAction(room: Room, actor: string, action: Action, seed: num
   }
   const question = choose(eligible(room, replacing ? game.question?.card : action.card), seed)
   if (!question) throw new Error('이 카드의 남은 질문이 없어요. 진행자에게 알려 주세요.')
-  return reveal(room, question, game.remaining - Number(replacing))
+  const chosen = openPick ? { ...room, game: { ...game, current: actor, order: (game.order || []).filter(uid => uid !== actor) } } : room
+  return reveal(chosen, question, game.remaining - Number(replacing))
 }
 
 export function reveal(room: Room, question: Question, remaining = room.game.remaining): Room {
-  return { ...room, timer: undefined, game: { ...room.game, rev: room.game.rev + 1, remaining, question,
+  return { ...room, timer: undefined, game: { ...room.game, rev: room.game.rev + 1, current: room.game.current || room.host, remaining, question,
     used: { ...room.game.used, [question.id]: true },
     usedCards: { ...room.game.usedCards, [question.card]: true } } }
 }

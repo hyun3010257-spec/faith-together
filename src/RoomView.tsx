@@ -121,9 +121,10 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   const { game, members, settings } = room
   const roster = Object.entries(members).sort(([, a], [, b]) => a.joinedAt - b.joinedAt)
   const isMine = uid === game.current
+  const openPick = settings.mode === 'open' && game.current === ''
   const hostOnline = !!presence[room.host]
   const available = connected && !busy && (host || hostOnline)
-  const canAct = (isMine || host) && !game.paused && !game.event && game.awaiting == null
+  const canAct = (isMine || host || openPick) && !game.paused && !game.event && game.awaiting == null
   const upcoming = (game.order || []).filter(id => members[id])
   const manual = settings.mode === 'host' || settings.mode === 'player'
   const choices = upcoming.length ? upcoming : roster.map(([id]) => id)
@@ -183,13 +184,13 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       </details>}
       <div className="turnbar">
         <span><strong>라운드 {game.round}</strong><small>{game.shared}번 나눔</small></span>
-        <span><small>현재 차례</small><strong>{isMine ? '내 차례' : members[game.current]?.name || '진행자 선택'}</strong></span>
-        <span><small>다음 차례</small><strong>{manual ? (settings.mode === 'host' ? '진행자가 선택' : '현재 참여자가 선택') : nextLabel}</strong></span>
+        <span><small>현재 차례</small><strong>{isMine ? '내 차례' : members[game.current]?.name || (openPick ? '누구나 선택 가능' : '진행자 선택')}</strong></span>
+        <span><small>다음 차례</small><strong>{settings.mode === 'open' ? '먼저 고르는 사람' : manual ? (settings.mode === 'host' ? '진행자가 선택' : '현재 참여자가 선택') : nextLabel}</strong></span>
         <TimerDisplay timer={room.timer} offset={offset} />
       </div>
       {game.paused && <p className="notice" role="status">진행자가 모임을 잠시 멈췄어요.</p>}
       {game.event || game.question ? <QuestionCard key={(game.event || game.question)!.id} question={(game.event || game.question)!} /> :
-        canAct ? <><div className="section-head spaced"><h2>{isMine ? '나누고 싶은 카드 한 장을 골라요' : '현재 차례의 카드 선택'}</h2></div>
+        canAct ? <><div className="section-head spaced"><h2>{openPick || isMine ? '나누고 싶은 카드 한 장을 골라요' : '현재 차례의 카드 선택'}</h2></div>
           <Cards onCard={card => act('pick', card)} disabled={actionDisabled} available={card => eligible(room, card).length > 0} />
           {!eligible(room).length && <p className="notice">선택할 질문이 없어요. 다른 난이도를 사용하거나 진행자가 사용 기록을 초기화할 수 있어요.</p>}</> :
           <p className="panel waiting" role="status">{members[game.current]?.name || '진행자'}님의 카드 선택을 기다리고 있어요.</p>}
@@ -199,7 +200,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
           <button className="secondary" disabled={actionDisabled || !game.remaining || !eligible(room, game.question.card).length} onClick={() => act('replace')}>질문 변경</button>
           {!eligible(room, game.question.card).length && <span className="muted">이 카드의 질문이 모두 공개됐어요.</span>}</>}
         {allowNext && <label className="inline-label">다음 참여자<select value={selectedNext} onChange={e => setNext(e.target.value)}><option value="">선택해 주세요</option>{choices.map(id => <option key={id} value={id}>{members[id].name}</option>)}</select></label>}
-        <button className="secondary" disabled={actionDisabled} onClick={() => act('pass', undefined)}>PASS</button>
+        {!openPick && <button className="secondary" disabled={actionDisabled} onClick={() => act('pass', undefined)}>PASS</button>}
         {game.question && <button className="primary" disabled={actionDisabled || (!!mustChoose && !selectedNext)} onClick={() => act('done')}>나눔 완료</button>}
         {pending && <span role="status">요청 처리 중…</span>}
       </div>}

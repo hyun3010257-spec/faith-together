@@ -141,7 +141,18 @@ export function Admin({ code, room, now, disabled, bank: rows, queue, presence, 
           const mode = e.target.value as Settings['mode']
           updateGame(latest => {
             const changed = { ...latest, settings: { ...latest.settings, mode } }
-            return latest.game.awaiting != null && mode !== 'host' ? advance(changed, latest.game.awaiting, 0, undefined, false) : changed
+            if (latest.game.awaiting != null && mode !== 'host') return advance(changed, latest.game.awaiting, 0, undefined, false)
+            if (latest.game.status !== 'playing') return changed
+            const game = latest.game
+            if (mode === 'open' && !game.question) {
+              return { ...changed, game: { ...game, rev: game.rev + 1, current: '', order: Object.keys(latest.members) } }
+            }
+            if (mode !== 'open' && !game.current) {
+              const order = (game.order || []).filter(id => latest.members[id])
+              const current = order[0] || latest.host
+              return { ...changed, game: { ...game, rev: game.rev + 1, current, order: order.filter(id => id !== current) } }
+            }
+            return changed
           })
         }}>{Object.entries(modes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label>질문 난이도<select value={settings.level} onChange={e => updateSettings({ level: e.target.value as Settings['level'] })}><option value="all">모든 난이도</option>{Object.entries(levels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
