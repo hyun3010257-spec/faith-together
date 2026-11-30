@@ -49,13 +49,14 @@ function boardCharacter(cell: BoardCell): Character {
   return cell.row % 2 ? 'amen' : 'grow'
 }
 
-export function SharingBoard({ selected, used, onRoll, disabled, remaining, phase, roll, time }: {
+export function SharingBoard({ selected, used, onRoll, disabled, remaining, phase, roll, time, rollHint }: {
   phase: Phase; roll?: BoardRoll; time: number
   selected?: BoardCell
   used?: Record<string, true>
   onRoll?: () => void
   disabled?: boolean
   remaining: number
+  rollHint?: string
 }) {
   const landed = phase === 'cell' || phase === 'revealed'
   const complete = boardCells.every(cell => used?.[cell.question.id]) && !selected
@@ -68,6 +69,7 @@ export function SharingBoard({ selected, used, onRoll, disabled, remaining, phas
     <div className="board-launch">
       <DicePair key={roll?.id ?? selected?.question.id ?? 'idle'} cell={selected} phase={phase} delay={roll ? Math.max(0, time - roll.startedAt) : 0}/>
       {onRoll && <button type="button" className="primary" onClick={onRoll} disabled={disabled || !remaining}><Dices size={20}/> 주사위 굴리기</button>}
+      {rollHint && <p className="muted">{rollHint}</p>}
     </div>
     {mascot && <div className="board-cameo"><CharacterArt character={mascot} pose="peek"/><span>{phase === 'rolling' ? '어떤 질문이 나올까양?' : selected?.hidden ? '히든 질문 발견!' : '이 칸에서 이야기를 나눠요.'}</span></div>}
     <div className="sharing-key">{topicIds.map(id => <span className={`sharing-${id}`} key={id}>{topics[id].title}</span>)}<span className="sharing-secret"><Sparkles size={14}/> 히든 질문</span></div>

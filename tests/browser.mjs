@@ -145,6 +145,10 @@ try {
     await button(page, '준비 완료').click()
   }
   await Promise.all([join(guest, decoded.data, '하늘', false), join(other, base, '바다', true)])
+  for (const page of [host, guest, other]) {
+    assert.equal(await page.locator('.sharing-grid td').count(), 36)
+    assert.equal(await button(page, '주사위 굴리기').count(), 0)
+  }
   await visible(host.getByText('2명 준비', { exact: true }))
   const discovery = page => page.getByText('숨겨진 일곱 번째 카드가 발견되었습니다!', { exact: true })
   await button(guest, '작은 빛').tap()

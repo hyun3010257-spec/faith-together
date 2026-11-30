@@ -234,6 +234,8 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
           <button className="secondary" onClick={() => { void navigator.clipboard.writeText(inviteUrl).then(() => setCopy(true)).catch(() => setError('참여 링크를 직접 선택해 복사해 주세요.')) }}><Copy size={16} />{copy ? '복사 완료' : '참여 링크 복사'}</button>
         </section>}
       </div>
+      <SharingBoard phase="revealed" time={now} used={game.used} remaining={boardRemaining}
+        rollHint={host ? '모임 시작을 누르면 이 방에서 주사위를 굴릴 수 있어요.' : '진행자가 모임을 시작하면 이 방에서 주사위를 굴릴 수 있어요.'}/>
     </>}
     {game.status === 'playing' && <>
       {game.round === 1 && !game.shared && <Opening />}
