@@ -1,0 +1,61 @@
+import { after, before, test } from 'node:test'
+import { readFileSync } from 'node:fs'
+import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
+import { get, ref, serverTimestamp, set, update } from 'firebase/database'
+
+let project
+const code = 'ABCDEF'
+const room = `rooms/${code}`
+const action = `actions/${code}`
+const join = `joins/${code}`
+const path = (uid, target) => ref(uid ? project.authenticatedContext(uid).database() : project.unauthenticatedContext().database(), target || undefined)
+const lobby = host => ({
+  host, name: '모임', createdAt: 1,
+  members: { [host]: { name: '진행자', joinedAt: 1 } },
+  game: { rev: 0, status: 'lobby', paused: false, current: '', round: 0, shared: 0, remaining: 2 },
+  settings: { limit: 60, passes: 2, locked: false, mode: 'entry', level: 'all', cards: { grateful: true }, events: true, every: 5, durations: { pick: 30 } }
+})
+before(async () => {
+  project = await initializeTestEnvironment({ projectId: 'demo-faith-together',
+    database: { host: '127.0.0.1', port: 9000, rules: readFileSync('database.rules.json', 'utf8') } })
+})
+after(async () => { await project?.cleanup() })
+test('rules enforce room isolation, host ownership, turn requests, credit limits and rate limiting', async () => {
+  await project.clearDatabase()
+  await assertFails(set(path(null, room), lobby('host')))
+  await assertFails(set(path('intruder', room), lobby('host')))
+  await assertSucceeds(set(path('host', room), lobby('host')))
+  await assertFails(get(path('guest', room)))
+  await assertFails(get(path(null, room)))
+  await assertFails(get(path('host', 'rooms')))
+  await assertFails(set(path('host', room), { ...lobby('host'), createdAt: 2 }))
+  await assertFails(set(path('outsider', `${join}/guest`), { name: '도용', at: serverTimestamp() }))
+  await assertFails(set(path('guest', `${join}/guest`), { name: ' '.repeat(21), at: serverTimestamp() }))
+  await assertFails(set(path('guest', `${join}/guest`), { name: ' 게스트 ', at: serverTimestamp() }))
+  await assertSucceeds(set(path('guest', `${join}/guest`), { name: '게스트', at: serverTimestamp() }))
+  await assertFails(get(path('outside', `${join}/guest`)))
+  await assertSucceeds(update(path('host', room), { 'members/guest': { name: '게스트', joinedAt: 2 },
+    'members/second': { name: '둘째', joinedAt: 3 }, 'game/current': 'guest', 'game/status': 'playing', 'game/rev': 1 }))
+  await assertSucceeds(get(path('guest', room)))
+  await assertFails(set(path('guest', `${room}/game/remaining`), 5))
+  await assertFails(set(path('guest', `${room}/host`), 'guest'))
+  await assertFails(set(path('guest', `${room}/members/outsider`), { name: '외부인', joinedAt: 3 }))
+  await assertFails(set(path('second', `${action}/second`), { type: 'pick', card: 'grateful', rev: 1 }))
+  await assertFails(set(path('second', `${action}/guest`), { type: 'pick', card: 'grateful', rev: 1 }))
+  await assertFails(set(path('guest', `${action}/guest`), { type: 'pick', card: 'grateful', rev: 0 }))
+  await assertFails(set(path('guest', `${action}/guest`), { type: 'pick', card: 'grateful', rev: 1, remaining: 5 }))
+  await assertSucceeds(set(path('guest', `${action}/guest`), { type: 'pick', card: 'grateful', rev: 1 }))
+  await assertFails(set(path('guest', `${action}/guest`), { type: 'pass', rev: 1 }))
+  await assertSucceeds(update(path('host', room), { 'game/question': { id: 'grateful-1' }, 'game/remaining': 0, 'game/rev': 2 }))
+  await assertFails(set(path('guest', `${action}/guest`), { type: 'replace', rev: 2 }))
+  await assertSucceeds(set(path('guest', `${action}/guest`), { type: 'pass', rev: 2 }))
+  await assertSucceeds(set(path('guest', `reactions/${code}/guest`), { kind: 2, at: serverTimestamp() }))
+  await assertFails(set(path('guest', `reactions/${code}/guest`), { kind: 4, at: serverTimestamp() }))
+  await assertFails(set(path('guest', `presence/${code}/second/tab`), serverTimestamp()))
+  await assertFails(set(path('guest', room), null))
+  await assertSucceeds(update(path('host', ''), {
+    [room]: null, [join]: null, [action]: null, [`reactions/${code}`]: null,
+  }))
+  await assertFails(get(path('guest', room)))
+})
+
