@@ -4,6 +4,7 @@ import { connectDatabaseEmulator, getDatabase, ref, onValue, onChildAdded, onChi
   onDisconnect, push, remove, runTransaction, set, get, serverTimestamp, update } from 'firebase/database'
 import type { DatabaseReference } from 'firebase/database'
 import { applyAction, makeRoom, validName, type Action, type Room } from './game'
+import { applyMiniCommand, type MiniCommand } from './mini-game'
 
 const env = import.meta.env
 const emulator = env.DEV && env.VITE_USE_EMULATORS === 'true'
@@ -84,7 +85,7 @@ export async function submitAction(code: string, uid: string, action: Action) {
   try {
     await set(node(`actions/${code}/${uid}`), action)
   } catch (error) {
-    if (action.type === 'pick' && /permission.denied/i.test(String(error))) {
+    if ((action.type === 'pick' || action.type === 'roll') && /permission.denied/i.test(String(error))) {
       const revision = await get(node(`rooms/${code}/game/rev`))
       if (revision.val() > action.rev) return
     }
@@ -92,7 +93,7 @@ export async function submitAction(code: string, uid: string, action: Action) {
   }
 }
 
-export function hostInbox(code: string, host: string, report: (error: unknown) => void) {
+export function hostInbox(code: string, host: string, report: (error: unknown) => void, serverNow: () => number) {
   function inbox<T>(path: string, process: (uid: string, item: T) => Promise<void>) {
     const target = node(path)
     const active = new Map<string, Promise<void>>()
@@ -121,11 +122,19 @@ export function hostInbox(code: string, host: string, report: (error: unknown) =
     return { ...room, members: { ...room.members, [uid]: { name: request.name, joinedAt: request.at } },
       admitted: { ...room.admitted, [uid]: true } }
   }))
-  const stopActions = inbox<Action>(`actions/${code}`, (uid, action) => {
+  const stopActions = inbox<Action>(`actions/${code}`, async (uid, action) => {
     const seed = Math.random()
-    return changeRoom(code, room => room.game.rev === action.rev ? applyAction(room, uid, action, seed) : room)
+    const present = action.type === 'spin' ? Object.keys((await get(node(`presence/${code}`))).val() || {}) : undefined
+    const at = serverNow()
+    return changeRoom(code, room => room.game.rev === action.rev ? applyAction(room, uid, action, seed, present, at) : room)
   })
-  return () => { stopJoin(); stopActions() }
+  const stopMini = inbox<MiniCommand>(`miniRequests/${code}`, async (uid, action) => {
+    const seed = Math.random()
+    const at = serverNow()
+    const present = action.kind === 'start' || action.kind === 'drop' ? Object.keys((await get(node(`presence/${code}`))).val() || {}) : undefined
+    await changeRoom(code, room => applyMiniCommand(room, uid, action, at, seed, present))
+  })
+  return () => { stopJoin(); stopActions(); stopMini() }
 }
 
 export function trackPresence(code: string, uid: string, receive: (connected: boolean) => void, fail: (error: unknown) => void) {
@@ -152,6 +161,6 @@ export function trackPresence(code: string, uid: string, receive: (connected: bo
 
 export async function eraseRoom(code: string, room: Room) {
   if (!room.settings.locked || room.game.status !== 'ended') throw new Error('먼저 모임을 종료해 주세요.')
-  const paths = ['rooms', 'joins', 'actions', 'presence', 'reactions', 'queue', 'ready']
+  const paths = ['rooms', 'joins', 'actions', 'miniRequests', 'presence', 'reactions', 'queue', 'ready']
   await update(node(''), Object.fromEntries(paths.map(path => [`${path}/${code}`, null])))
 }

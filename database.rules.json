@@ -35,7 +35,10 @@
           }
         },
         "game": {
-          ".validate": "newData.hasChildren(['rev','status','paused','current','round','shared','remaining']) && newData.child('rev').isNumber() && (!data.exists() || newData.child('rev').val() >= data.child('rev').val())"
+          ".validate": "newData.hasChildren(['rev','status','paused','current','round','shared','remaining']) && newData.child('rev').isNumber() && (!data.exists() || newData.child('rev').val() >= data.child('rev').val())",
+          "roll": {
+            ".validate": "newData.hasChildren(['id','startedAt','revealAt']) && newData.child('id').isString() && newData.child('startedAt').isNumber() && newData.child('revealAt').isNumber() && newData.child('revealAt').val() > newData.child('startedAt').val() && newData.child('revealAt').val() <= newData.child('startedAt').val() + 5000 && newData.parent().child('question/id').isString() && newData.parent().child('question/id').val().matches(/^board-[1-6]-[1-6]$/)"
+          }
         },
         "partnerUnlocked": {
           ".write": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists() && root.child('rooms').child($code).child('game/status').val() !== 'ended' && newData.val() === true",
@@ -43,6 +46,18 @@
         },
         "createdAt": {
           ".validate": "newData.isNumber()"
+        },
+        "mini": {
+          ".validate": "newData.hasChildren(['id','owner','kind','purpose','roster','members','phase','startsAt','revealAt','wave'])",
+          "phase": {
+            ".validate": "newData.isString() && newData.val().matches(/^(collecting|result)$/)"
+          },
+          "startsAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "revealAt": {
+            ".validate": "newData.isNumber()"
+          }
         }
       }
     },
@@ -71,7 +86,7 @@
         ".read": "auth != null && root.child('rooms').child($code).child('host').val() === auth.uid",
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
-          ".write": "auth != null && ((root.child('rooms').child($code).child('host').val() === auth.uid && !newData.exists()) || (auth.uid === $uid && root.child('rooms').child($code).child('members').child(auth.uid).exists() && newData.exists() && (!data.exists() || data.child('rev').val() !== root.child('rooms').child($code).child('game').child('rev').val()) && root.child('rooms').child($code).child('game').child('status').val() === 'playing' && root.child('rooms').child($code).child('game').child('paused').val() === false && (!root.child('rooms').child($code).child('game').child('event').exists() || (root.child('rooms').child($code).child('settings/mode').val() === 'open' && root.child('rooms').child($code).child('game/current').val() === '' && newData.child('type').val() === 'pick')) && !root.child('rooms').child($code).child('game/awaiting').exists() && (root.child('rooms').child($code).child('game').child('current').val() === auth.uid || (root.child('rooms').child($code).child('game').child('current').val() === '' && root.child('rooms').child($code).child('settings/mode').val() === 'open' && newData.child('type').val() === 'pick')) && newData.child('rev').val() === root.child('rooms').child($code).child('game').child('rev').val() && ((newData.child('type').val() === 'pick' && !root.child('rooms').child($code).child('game').child('question').exists() && newData.child('card').exists()) || (newData.child('type').val() === 'replace' && root.child('rooms').child($code).child('game').child('question').exists() && root.child('rooms').child($code).child('game').child('remaining').val() > 0) || (newData.child('type').val() === 'done' && root.child('rooms').child($code).child('game').child('question').exists()) || newData.child('type').val() === 'pass')))",
+          ".write": "auth != null && ((root.child('rooms').child($code).child('host').val() === auth.uid && !newData.exists()) || (auth.uid === $uid && root.child('rooms').child($code).child('members').child(auth.uid).exists() && newData.exists() && (!data.exists() || data.child('rev').val() !== root.child('rooms').child($code).child('game').child('rev').val()) && (!root.child('rooms').child($code).child('mini').exists() || (root.child('rooms').child($code).child('mini').child('phase').val() === 'result' && root.child('rooms').child($code).child('mini').child('revealAt').val() <= now)) && root.child('rooms').child($code).child('game').child('status').val() === 'playing' && root.child('rooms').child($code).child('game').child('paused').val() === false && (!root.child('rooms').child($code).child('game').child('event').exists() || (root.child('rooms').child($code).child('settings/mode').val() === 'open' && root.child('rooms').child($code).child('game/current').val() === '' && (newData.child('type').val() === 'pick' || newData.child('type').val() === 'roll'))) && (!root.child('rooms').child($code).child('game/roll/revealAt').exists() || root.child('rooms').child($code).child('game/roll/revealAt').val() <= now) && !root.child('rooms').child($code).child('game/awaiting').exists() && (root.child('rooms').child($code).child('game').child('current').val() === auth.uid || (root.child('rooms').child($code).child('game').child('current').val() === '' && root.child('rooms').child($code).child('settings/mode').val() === 'open' && (newData.child('type').val() === 'pick' || newData.child('type').val() === 'roll'))) && newData.child('rev').val() === root.child('rooms').child($code).child('game').child('rev').val() && ((newData.child('type').val() === 'pick' && !root.child('rooms').child($code).child('game').child('question').exists() && newData.child('card').exists()) || (newData.child('type').val() === 'roll' && !root.child('rooms').child($code).child('game/question').exists()) || (newData.child('type').val() === 'spin' && root.child('rooms').child($code).child('game/question/id').isString() && root.child('rooms').child($code).child('game/question/id').val().matches(/^board-[1-6]-[1-6]$/)) || (newData.child('type').val() === 'invite' && root.child('rooms').child($code).child('game/question/id').isString() && root.child('rooms').child($code).child('game/question/id').val().matches(/^board-[1-6]-[1-6]$/) && newData.child('next').isString() && newData.child('next').val() !== auth.uid) || (newData.child('type').val() === 'replace' && root.child('rooms').child($code).child('game').child('question').exists() && root.child('rooms').child($code).child('game').child('remaining').val() > 0) || (newData.child('type').val() === 'done' && root.child('rooms').child($code).child('game').child('question').exists()) || newData.child('type').val() === 'pass')))",
           ".validate": "newData.hasChildren(['type','rev'])",
           "type": {
             ".validate": "newData.isString()"
@@ -141,6 +156,50 @@
           ".validate": "newData.val() === true"
         },
         ".write": "auth != null && root.child('rooms').child($code).child('host').val() === auth.uid && !newData.exists()"
+      }
+    },
+    "miniRequests": {
+      "$code": {
+        ".read": "auth != null && root.child('rooms').child($code).child('host').val() === auth.uid",
+        ".write": "auth != null && root.child('rooms').child($code).child('host').val() === auth.uid && !newData.exists()",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && ((root.child('rooms').child($code).child('host').val() === auth.uid && !newData.exists()) || (auth.uid === $uid && root.child('rooms').child($code).child('members').child(auth.uid).exists() && !data.exists() && newData.exists() && root.child('rooms').child($code).child('game').child('status').val() !== 'ended' && ((newData.child('kind').val() === 'start' && !root.child('rooms').child($code).child('game').child('question').exists() && !root.child('rooms').child($code).child('game').child('event').exists() && !root.child('rooms').child($code).child('game').child('awaiting').exists() && root.child('rooms').child($code).child('game').child('paused').val() === false && newData.child('revision').val() === root.child('rooms').child($code).child('game').child('rev').val() && (!root.child('rooms').child($code).child('mini').exists() || (root.child('rooms').child($code).child('mini').child('phase').val() === 'result' && root.child('rooms').child($code).child('mini').child('revealAt').val() <= now))) || (newData.child('id').val() === root.child('rooms').child($code).child('mini').child('id').val() && ((((newData.child('kind').val() === 'roll' && root.child('rooms').child($code).child('mini').child('kind').val() === 'dice' && newData.child('wave').val() === root.child('rooms').child($code).child('mini').child('wave').val()) || (newData.child('kind').val() === 'gift' && root.child('rooms').child($code).child('mini').child('kind').val() === 'gift')) && root.child('rooms').child($code).child('mini').child('phase').val() === 'collecting' && root.child('rooms').child($code).child('mini').child('members').child(auth.uid).exists()) || ((root.child('rooms').child($code).child('mini').child('owner').val() === auth.uid || root.child('rooms').child($code).child('host').val() === auth.uid) && (newData.child('kind').val() === 'cancel' || newData.child('kind').val() === 'drop' || (newData.child('kind').val() === 'apply' && (root.child('rooms').child($code).child('mini').child('phase').val() === 'result' && root.child('rooms').child($code).child('mini').child('revealAt').val() <= now) && !root.child('rooms').child($code).child('game').child('question').exists() && !root.child('rooms').child($code).child('game').child('event').exists() && !root.child('rooms').child($code).child('game').child('awaiting').exists() && root.child('rooms').child($code).child('game').child('paused').val() === false))))))))",
+          ".validate": "newData.hasChildren(['kind','stamp']) && ((newData.child('kind').val() === 'start' && newData.hasChildren(['game','purpose','exclude','revision'])) || (newData.child('kind').val() === 'drop' && newData.hasChildren(['id','target'])) || (newData.child('kind').val() === 'roll' && newData.hasChildren(['id','wave'])) || (newData.child('kind').val() === 'gift' && newData.hasChildren(['id','box'])) || ((newData.child('kind').val() === 'apply' || newData.child('kind').val() === 'cancel') && newData.child('id').exists()))",
+          "kind": {
+            ".validate": "newData.isString()"
+          },
+          "stamp": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)"
+          },
+          "id": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)"
+          },
+          "revision": {
+            ".validate": "newData.isNumber()"
+          },
+          "wave": {
+            ".validate": "newData.isNumber()"
+          },
+          "box": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 80 && newData.val() % 1 === 0"
+          },
+          "game": {
+            ".validate": "newData.isString() && newData.val().matches(/^(roulette|dice|ladder|gift|race)$/)"
+          },
+          "purpose": {
+            ".validate": "newData.isString() && newData.val().matches(/^(next|order|presenter|fun)$/)"
+          },
+          "exclude": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": false
+          },
+          "target": {
+            ".validate": "newData.isString() && root.child('rooms').child($code).child('mini/members').child(newData.val()).exists()"
+          }
+        }
       }
     }
   }

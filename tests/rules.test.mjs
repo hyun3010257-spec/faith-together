@@ -70,10 +70,38 @@ test('rules enforce room isolation, host ownership, turn requests, credit limits
   }))
   await assertFails(set(path('guest', `${action}/guest`), { type: 'replace', rev: 4 }))
   await assertSucceeds(set(path('second', `${action}/second`), { type: 'replace', rev: 4 }))
+
+  await assertSucceeds(update(path('host', room), {
+    'game/current': 'second', 'game/question': { id: 'board-1-1' }, 'game/rev': 5,
+  }))
+  await assertFails(set(path('guest', `${action}/guest`), { type: 'invite', next: 'host', rev: 5 }))
+  await assertFails(set(path('second', `${action}/second`), { type: 'invite', next: 'second', rev: 5 }))
+  await assertFails(set(path('second', `${action}/second`), { type: 'invite', next: 'outsider', rev: 5 }))
+  await assertFails(set(path('second', `${room}/game/invited`), ['host']))
+  await assertSucceeds(set(path('second', `${action}/second`), { type: 'invite', next: 'host', rev: 5 }))
+  await assertSucceeds(set(path('host', `${action}/second`), null))
+
+  const miniPath = `miniRequests/${code}`
+  const stamp = '00000000-0000-4000-8000-000000000000'
+  const startMini = { kind: 'start', stamp, game: 'dice', purpose: 'order', exclude: false, revision: 5 }
+  await assertFails(set(path('guest', `${miniPath}/guest`), { ...startMini, revision: 4 }))
+  await assertSucceeds(update(path('host', room), { 'game/current': '', 'game/question': null, 'game/rev': 5 }))
+  await assertFails(set(path('outside', `${miniPath}/outside`), startMini))
+  await assertFails(set(path('second', `${miniPath}/guest`), startMini))
+  await assertFails(set(path('guest', `${room}/mini/order`), ['guest']))
+  await assertSucceeds(set(path('guest', `${miniPath}/guest`), startMini))
+  await assertFails(set(path('guest', `${miniPath}/guest`), startMini))
+  await assertSucceeds(set(path('host', `${room}/mini`), {
+    id: stamp, owner: 'guest', kind: 'dice', purpose: 'order', members: { host: '진행자', guest: '참여자' },
+    roster: ['host', 'guest'], phase: 'collecting', startsAt: 1, revealAt: 0, wave: 0,
+  }))
+  await assertFails(set(path('second', `${miniPath}/second`), { kind: 'roll', stamp, id: stamp, wave: 0 }))
+  await assertFails(set(path('second', `${action}/second`), { type: 'pick', card: 'grateful', rev: 5 }))
+  await assertSucceeds(set(path('host', `${miniPath}/guest`), null))
+  await assertSucceeds(set(path('guest', `${miniPath}/guest`), { kind: 'roll', stamp, id: stamp, wave: 0 }))
   await assertFails(set(path('guest', room), null))
   await assertSucceeds(update(path('host', ''), {
-    [room]: null, [join]: null, [action]: null, [`reactions/${code}`]: null,
+    [room]: null, [join]: null, [action]: null, [miniPath]: null, [`reactions/${code}`]: null,
   }))
   await assertFails(get(path('guest', room)))
 })
-

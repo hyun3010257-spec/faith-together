@@ -29,15 +29,23 @@ try {
   const manifest = await (await fetch(url + 'manifest.webmanifest')).json()
   for (const icon of manifest.icons) assert.equal((await fetch(new URL(icon.src, url))).status, 200)
   if (process.env.MOBILE_SCREENSHOT) await page.screenshot({ path: process.env.MOBILE_SCREENSHOT, fullPage: true })
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  for (const [width, height] of [[390, 844], [844, 390], [320, 640]]) {
+    await page.setViewportSize({ width, height })
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `horizontal overflow at ${width}×${height}`)
+  }
   await context.setOffline(true)
   await page.reload()
   await page.getByRole('button', { name: /개인 연습 모드/ }).click()
   await page.getByRole('button', { name: /^기도 함께/ }).click()
   await page.locator('.question h2').waitFor({ state: 'visible' })
-  console.log('PASS · installed service worker, manifest icons, nested Pages path, mobile viewport, offline reload and question draw.')
+  await page.getByRole('button', { name: /홈으로/ }).click()
+  await page.getByRole('button', { name: /^미니게임 함께할/ }).click()
+  await page.getByLabel('종목').selectOption('gift')
+  await page.getByRole('button', { name: '게임 시작', exact: true }).click()
+  for (let i = 1; i <= 3; i++) await page.getByRole('button', { name: `${i}번 상자`, exact: true }).click()
+  await page.getByRole('heading', { name: '다음 카드 선택자' }).waitFor({ state: 'visible' })
+  console.log('PASS · installed service worker, manifest icons, nested Pages path, mobile viewport, offline reload, question draw and local gift game at mobile/small sizes.')
 } finally {
   await browser?.close()
   server.close()
 }
-

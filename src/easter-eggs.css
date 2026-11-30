@@ -8,20 +8,6 @@
 .egg-seed-0 svg,.egg-seed-1 svg{transform:rotate(-22deg)}
 .egg-fish{position:absolute;right:16px;bottom:12px;z-index:2;width:44px;height:44px;display:grid;place-items:center;color:#dfefd1;opacity:.52}
 .egg-fish:hover,.egg-fish:focus-visible{opacity:1}
-.egg-verse-pop,.egg-burst{position:fixed;z-index:30;pointer-events:none}
-.egg-verse-pop{top:max(12px,env(safe-area-inset-top));right:clamp(12px,4vw,42px);max-width:min(90vw,360px);border:1px solid #eadba7;border-radius:14px;background:#fff2cc;color:#534628;padding:14px 17px;box-shadow:0 10px 32px #28352b25;animation:egg-enter .38s ease both}
-.egg-verse-pop svg{float:left;margin:4px 8px 0 0}
-.egg-verse-pop cite{display:block;margin-top:5px;font-size:.84rem}
-.egg-shake{animation:egg-shake .38s ease both}
-.egg-burst{inset:0;display:grid;place-items:center;isolation:isolate;text-align:center;animation:egg-burst-life 3s both}
-.egg-burst::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at center,#ffedbeea,#edc2cbab 44%,#28382c48 85%)}
-.egg-burst strong{font-size:clamp(2.6rem,9vw,7rem);font-weight:900;color:#672545;text-shadow:0 3px #fff1cf;white-space:pre}
-.egg-burst strong span{display:inline-block;animation:egg-bounce .75s cubic-bezier(.18,.62,.35,1.3) both}
-.egg-burst-particle{position:absolute;color:#9c4663;animation:egg-float 1.6s ease-in-out infinite alternate}
-.egg-burst-particle:nth-of-type(odd){color:#8a6113}
-.egg-burst-0{left:15%;top:27%}.egg-burst-1{right:17%;top:23%}.egg-burst-2{left:23%;bottom:20%}
-.egg-burst-3{right:22%;bottom:25%}.egg-burst-4{right:12%;bottom:37%}.egg-burst-5{left:9%;bottom:39%}
-.egg-screen-reader{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 .egg-dialog{position:fixed;inset:0;margin:auto;width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 38px);overflow:auto;border:1px solid var(--line);border-radius:19px;background:var(--paper);color:var(--text);padding:clamp(24px,6vw,42px);box-shadow:0 18px 80px #15281c49;animation:egg-enter .4s ease both}
 .egg-dialog::backdrop{background:#15291fb3;animation:egg-enter .3s ease both}
 .egg-dialog h2{font-size:clamp(1.4rem,5vw,2.1rem);margin:0 32px 14px 0}
@@ -50,12 +36,9 @@
 .egg-tree{color:var(--green);animation:egg-grow .6s ease both}
 @keyframes egg-enter{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
 @keyframes egg-grow{from{opacity:.3;scale:.55}to{opacity:1;scale:1}}
-@keyframes egg-shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
-@keyframes egg-bounce{0%{transform:translateY(36px) scale(.7);opacity:0}60%{transform:translateY(-20px) scale(1.12);opacity:1}100%{transform:translateY(0) scale(1);opacity:1}}
-@keyframes egg-burst-life{0%,100%{opacity:0}9%,79%{opacity:1}}
 @keyframes egg-float{to{transform:translateY(-10px) rotate(10deg);opacity:.7}}
 @keyframes egg-gold-flip{from{transform:perspective(900px) rotateY(-88deg) scale(.88);opacity:.32}to{transform:perspective(900px) rotateY(0) scale(1);opacity:1}}
 @keyframes egg-swim{0%{transform:translateX(-55px) scaleX(-1)}45%{transform:translateX(min(55vw,300px)) scaleX(-1)}50%{transform:translateX(min(55vw,300px)) scaleX(1)}100%{transform:translateX(10px) scaleX(1)}}
 @media(max-width:550px){.egg-seed{position:relative;left:auto;bottom:auto;transform:none;flex:none}.egg-fish{right:7px;bottom:7px}.egg-footer-name{font-size:.71rem}}
-@media(prefers-reduced-motion:reduce){.egg-burst,.egg-shake,.egg-dialog,.egg-dialog::backdrop,.egg-seed svg,.egg-burst strong span,.egg-burst-particle,.egg-gold-particles,.card-partner::after,.question.card-partner,.egg-swim svg,.egg-tree{animation:none!important}}
 .egg-preview-note{font-size:.88rem;margin-top:12px}
+@media(prefers-reduced-motion:reduce){.egg-dialog,.egg-dialog::backdrop,.egg-seed svg,.egg-gold-particles,.card-partner::after,.question.card-partner,.egg-swim svg,.egg-tree{animation:none!important}}

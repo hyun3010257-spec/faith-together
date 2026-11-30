@@ -1,10 +1,14 @@
-import { useHiddenPress } from './EasterEggs'
+import { RoomAmen } from './RoomAmen'
+import { MiniPanel, MiniToggle } from './MiniGames'
+import { miniBusy, type MiniCommand } from './mini-game'
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, DoorOpen, Play, QrCode, Signal, Users, WifiOff } from 'lucide-react'
+import { Check, Copy, DoorOpen, Play, QrCode, Signal, Sparkles, Users, WifiOff } from 'lucide-react'
 import QRCode from 'qrcode'
-import { Cards, Opening, QuestionCard, playChime, useClock } from './ui'
+import { SharingBoard, TurnDialog, useRollPhase } from './SharingBoard'
+import { boardById, topics, type Topic } from './sharing-board'
+import { Opening, QuestionCard, playChime, useClock } from './ui'
 import { Admin, TimerDisplay } from './Admin'
-import { advance, applyAction, bank, cards, eligible, reactions, resetRound, roomCards, type Action, type Card, type Member, type Room } from './game'
+import { advance, applyAction, bank, boardOptions, cards, eligible, reactions, resetRound, type Action, type Card, type Member, type Room } from './game'
 import { changeRoom, hostInbox, identify, node, remove, serverTimestamp, set, submitAction, trackPresence, watch } from './firebase'
 
 export type Session = { code: string; uid: string; requested?: boolean }
@@ -15,6 +19,10 @@ type Flags = Record<string, true>
 export function RoomView({ session, leave }: { session: Session; leave: () => void }) {
   const { code, uid } = session
   const [partnerNotice, setPartnerNotice] = useState(false)
+  const [miniVisible, setMiniVisible] = useState(false)
+  const [miniPending, setMiniPending] = useState(false)
+  const [dismissedMini, setDismissedMini] = useState<string>()
+  const [dismissedQuestion, setDismissedQuestion] = useState<string>()
   const [room, setRoom] = useState<Room>()
   const [admitted, setAdmitted] = useState(false)
   const [membership, setMembership] = useState<Member | null>()
@@ -26,6 +34,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   const [queue, setQueue] = useState<Flags>({})
   const [reactionLog, setReactionLog] = useState<ReactionMap>({})
   const [offset, setOffset] = useState(0)
+  const clockOffset = useRef(0)
   const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState(false)
   const [selectedNext, setNext] = useState('')
@@ -39,6 +48,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   const lastQuestion = useRef<string | undefined>(undefined)
   const localNow = useClock()
   const now = localNow + offset
+  const phase = useRollPhase(room?.game.roll, offset)
   const invite = new URL(location.pathname, location.origin)
   invite.searchParams.set('room', code)
   const inviteUrl = invite.href
@@ -75,15 +85,16 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       watch<Flags>(`ready/${code}`, value => setReady(value || {})),
       watch<Flags>(`queue/${code}`, value => setQueue(value || {})),
       watch<ReactionMap>(`reactions/${code}`, value => setReactionLog(value || {})),
-      watch<number>('.info/serverTimeOffset', value => setOffset(value || 0)),
+      watch<number>('.info/serverTimeOffset', value => { clockOffset.current = value || 0; setOffset(clockOffset.current) }),
       watch<Action>(`actions/${code}/${uid}`, value => setPending(!!value)),
+      watch<MiniCommand>(`miniRequests/${code}/${uid}`, action => setMiniPending(!!action)),
       trackPresence(code, uid, setConnected, report),
     ]
     return () => subscriptions.forEach(stop => stop())
   }, [admitted, membership?.joinedAt, code, uid])
 
   useEffect(() => {
-    if (host && connected && membership) return hostInbox(code, uid, report)
+    if (host && connected && membership) return hostInbox(code, uid, report, () => Date.now() + clockOffset.current)
   }, [host, connected, membership?.joinedAt, code, uid])
 
   useEffect(() => {
@@ -94,9 +105,10 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
 
   useEffect(() => {
     const id = room?.game.event?.id || room?.game.question?.id
+    if (phase !== 'revealed') return
     if (id && id !== lastQuestion.current) playChime()
     lastQuestion.current = id
-  }, [room?.game.event?.id, room?.game.question?.id])
+  }, [room?.game.event?.id, room?.game.question?.id, phase])
   useEffect(() => setNext(''), [room?.game.rev])
   useEffect(() => {
     if (!connected || !room) return
@@ -118,10 +130,10 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       : latest).catch(report)
   }, [room, host, connected, code, presence, localNow])
 
-  const discoverPartner = useHiddenPress(undefined, () => {
+  function discoverPartner() {
     if (!connected || !room || room.partnerUnlocked || room.game.status === 'ended') return
     void set(node(`rooms/${code}/partnerUnlocked`), true).catch(report)
-  })
+  }
   useEffect(() => {
     if (!room?.partnerUnlocked) return
     setPartnerNotice(true)
@@ -144,27 +156,37 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   }
   if (!room) return <section className="panel narrow"><h1>모임방 연결 중</h1><p className="muted" role="status">진행자 화면이 연결되어 있으면 입장이 완료돼요.</p><button className="secondary" onClick={leave}>홈으로</button></section>
 
-  const { game, members, settings } = room
+  const { game, members, settings, mini } = room
+  const miniActive = miniBusy(mini, now)
+  const miniBlocked = !!(game.question || game.event || game.paused || game.awaiting != null)
   const roster = Object.entries(members).sort(([, a], [, b]) => a.joinedAt - b.joinedAt)
   const isMine = uid === game.current
   const openPick = settings.mode === 'open' && game.current === ''
   const hostOnline = !!presence[room.host]
   const available = connected && !busy && (host || hostOnline)
-  const canAct = (isMine || openPick) && !game.paused && (!game.event || openPick) && game.awaiting == null
+  const canAct = !miniActive && (isMine || openPick) && !game.paused && (!game.event || openPick) && game.awaiting == null
   const upcoming = (game.order || []).filter(id => members[id])
   const manual = settings.mode === 'host' || settings.mode === 'player'
   const choices = upcoming.length ? upcoming : roster.map(([id]) => id)
-  const nextLabel = upcoming.length ? members[upcoming[0]].name : roster.length === 1 ? roster[0][1].name : '다음 라운드에서 결정'
+  const nextLabel = game.planned?.[0] && members[game.planned[0]] ? members[game.planned[0]].name : upcoming.length ? members[upcoming[0]].name : roster.length === 1 ? roster[0][1].name : '다음 라운드에서 결정'
   const allowNext = manual && (host || settings.mode === 'player')
   const mustChoose = allowNext && choices.length > 1
-  const actionDisabled = !available || pending || !canAct
+  const selectedCell = game.question && boardById.get(game.question.id)
+  const boardRemaining = boardOptions(room).length
+  const replacements = selectedCell ? boardOptions(room, selectedCell.card).length : game.question ? eligible(room, game.question.card).length : 0
+  const invited = game.invited || []
+  const candidates = roster.filter(([id]) => presence[id])
+  const showQuestion = phase === 'revealed' && !!selectedCell && dismissedQuestion !== selectedCell.question.id
+  const actionDisabled = phase !== 'revealed' || !available || pending || !canAct
   const edit = (apply: (latest: Room) => Room) => run(() => changeRoom(code, apply))
-  function act(type: Action['type'], card?: Card) {
+  function act(type: Action['type'], card?: Card, inviteId?: string) {
     if (!room || actionDisabled) return
-    const action: Action = { type, rev: room.game.rev, ...(card ? { card } : {}), ...(selectedNext ? { next: selectedNext } : {}) }
+    if (type === 'roll' || type === 'replace') setDismissedQuestion(undefined)
+    const action: Action = { type, rev: room.game.rev, ...(card ? { card } : {}), ...(inviteId || selectedNext ? { next: inviteId || selectedNext } : {}) }
     if (host) {
       const seed = Math.random()
-      void edit(latest => latest.game.rev === action.rev ? applyAction(latest, uid, action, seed) : latest)
+      const at = Date.now() + clockOffset.current
+      void edit(latest => latest.game.rev === action.rev ? applyAction(latest, uid, action, seed, Object.keys(presence), at) : latest)
     } else {
       void run(() => submitAction(code, uid, action))
     }
@@ -180,20 +202,31 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
 
   return <>
     <header className="section-head room-heading">
-      <div><p className="kicker"><span className={connected ? 'status-dot online' : 'status-dot'} />{connected ? '실시간 모임' : '연결 복구 중'}</p><h1>{game.status === 'ended' ? room.name : <button type="button" className="egg-heading" {...discoverPartner}>{room.name}</button>}</h1></div>
-      <div className="button-row"><span className="badge"><Users size={15} /> {roster.length}명</span>
+      <div><p className="kicker"><span className={connected ? 'status-dot online' : 'status-dot'} />{connected ? '실시간 모임' : '연결 복구 중'}</p><h1>{room.name}{!room.partnerUnlocked && game.status !== 'ended' && <button type="button" className="egg-room-gold" aria-label="작은 빛" onClick={discoverPartner}><Sparkles size={16}/></button>}</h1></div>
+      <div className="button-row">{game.status !== 'ended' && <MiniToggle open={miniVisible || miniActive || (!!mini && mini.id !== dismissedMini)} onClick={() => {if (mini) setDismissedMini(mini.id); setMiniVisible(!miniVisible)}} />}<span className="badge"><Users size={15} /> {roster.length}명</span>
         <button className="secondary" onClick={leave}><DoorOpen size={17} /> 홈</button></div>
     </header>
     {!connected || (!host && !hostOnline) ? <p className="notice" role="status"><WifiOff size={17} />{!connected ? '인터넷 연결이 복구되면 화면이 갱신돼요.' : '진행자가 다시 연결되면 차례를 이어갈 수 있어요.'}</p> : null}
     {error && <p className="notice" role="alert">{error}</p>}
     {partnerNotice && <p className="notice card-partner egg-unlock-notice" role="status">숨겨진 일곱 번째 카드가 발견되었습니다!</p>}
+    {game.status !== 'ended' && (miniActive || miniVisible || (mini && mini.id !== dismissedMini)) && <MiniPanel mini={mini} uid={uid} host={host}
+      blocked={miniBlocked} presence={presence} revision={game.rev} connected={available} now={now} pending={miniPending}
+      applied={!!mini && room.miniApplied === mini.id} dismiss={() => { setMiniVisible(false); setDismissedMini(mini?.id) }}
+      send={command => {
+        if (command.kind === 'start') setMiniVisible(true)
+        void run(() => set(node(`miniRequests/${code}/${uid}`), command))
+      }} />}
+    <RoomAmen room={room} uid={uid} miniActive={miniActive} />
+    {!!game.plannedOrder?.length && <section className="panel spaced" aria-label="정해진 나눔 순서"><h2>정해진 나눔 순서</h2><ol className="mini-turn-order">
+      {game.plannedOrder.filter(id => members[id]).map(id => <li key={id}>{members[id].name}{game.plannedDone?.[id] === 'done' ? ' · 나눔 완료' : game.plannedDone?.[id] === 'pass' ? ' · 건너뜀' : id === game.current ? ' · 현재' : id === game.planned?.[0] ? ' · 다음' : ' · 대기'}</li>)}
+    </ol></section>}
     {game.status === 'lobby' && <>
       <Opening />
       <div className={host ? 'lobby-grid' : 'lobby-grid single'}>
         <section className="panel"><div className="section-head"><h2>대기실</h2><span className="badge">{Object.keys(ready).filter(id => members[id]).length}명 준비</span></div>
           <ul className="roster">{roster.map(([id, member]) => <li key={id}><span className="avatar">{Array.from(member.name)[0]}</span><span className="member-name">{member.name}{id === room.host && <small>진행자</small>}</span><span className="presence"><i className={presence[id] ? 'status-dot online' : 'status-dot'} />{presence[id] ? '접속' : '오프라인'}</span>{ready[id] && <Check size={17} aria-label="준비 완료" />}</li>)}</ul>
           <div className="button-row spaced"><button className="secondary" disabled={!available} onClick={() => void run(() => ready[uid] ? remove(node(`ready/${code}/${uid}`)) : set(node(`ready/${code}/${uid}`), true))}>{ready[uid] ? '준비 취소' : '준비 완료'}</button>
-            {host && <button className="primary" disabled={!available} onClick={() => { const seed = Math.random(); void edit(latest => latest.game.status === 'lobby' ? resetRound(latest, seed) : latest) }}><Play size={16} /> 모임 시작</button>}</div>
+            {host && <button className="primary" disabled={!available || miniActive} onClick={() => { const seed = Math.random(); void edit(latest => latest.game.status === 'lobby' && !miniBusy(latest.mini) ? resetRound(latest, seed) : latest) }}><Play size={16} /> 모임 시작</button>}</div>
         </section>
         {host && <section className="panel invite"><div className="section-head"><h2>함께할 지체 초대하기</h2><QrCode size={20} /></div>
           <strong className="code">{code}</strong>{qr && <img className="qr" width="180" height="180" src={qr} alt={`참여 코드 ${code} 모임 QR`} />}
@@ -212,27 +245,37 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       <div className="turnbar">
         <span><strong>라운드 {game.round}</strong><small>{game.shared}번 나눔</small></span>
         <span><small>현재 차례</small><strong>{isMine ? '내 차례' : members[game.current]?.name || (openPick ? '누구나 선택 가능' : '진행자 선택')}</strong></span>
-        <span><small>다음 차례</small><strong>{settings.mode === 'open' ? '먼저 고르는 사람' : manual ? (settings.mode === 'host' ? '진행자가 선택' : '현재 참여자가 선택') : nextLabel}</strong></span>
+        <span><small>다음 차례</small><strong>{settings.mode === 'open' && !game.planned?.length ? '먼저 굴리는 사람' : manual ? (settings.mode === 'host' ? '진행자가 선택' : '현재 참여자가 선택') : nextLabel}</strong></span>
         <TimerDisplay timer={room.timer} offset={offset} />
       </div>
       {game.paused && <p className="notice" role="status">진행자가 모임을 잠시 멈췄어요.</p>}
-      {(game.event || game.question) && <QuestionCard key={(game.event || game.question)!.id} question={(game.event || game.question)!} />}
-      {game.question && !game.event && <p className="notice" role="status">나눔 진행 중 · 카드 선택자 {members[game.current]?.name} · 질문 변경권 {game.remaining}회</p>}
-      {!game.question && (!game.event || openPick) && <>
-        {openPick ? <h2 className="spaced">누구나 자유롭게 카드를 선택할 수 있어요!</h2> :
-          canAct ? <h2 className="spaced">나누고 싶은 카드 한 장을 골라요</h2> :
-          <p className="panel waiting" role="status">{members[game.current]?.name || '진행자'}님의 카드 선택을 기다리고 있어요.</p>}
-        <Cards deck={roomCards(room)} onCard={card => act('pick', card)} disabled={actionDisabled} available={card => eligible(room, card).length > 0} />
-        {!eligible(room).length && <p className="notice">선택할 질문이 없어요. 다른 난이도를 사용하거나 진행자가 사용 기록을 초기화할 수 있어요.</p>}
-      </>}
+      <SharingBoard phase={phase} roll={game.roll} time={now} selected={selectedCell || undefined} used={game.used} remaining={boardRemaining}
+        onRoll={() => act('roll')} disabled={actionDisabled || !!game.question || miniActive} />
+      {!game.question && openPick && !miniActive && <p className="muted">자유 참여 모드에서는 누구나 주사위를 굴릴 수 있어요.</p>}
+      {!game.question && room.partnerUnlocked && <button type="button" className="secondary" onClick={() => act('pick', 'partner')} disabled={actionDisabled || !eligible(room, 'partner').length}><Sparkles size={16}/> 동역 질문 열기</button>}
+      {game.question && <p className="notice" role="status">현재 차례 · {members[game.current]?.name} · 질문 변경권 {game.remaining}회</p>}
+      {game.question && !selectedCell && <QuestionCard question={game.question}/>}
+      {phase === 'revealed' && selectedCell && !showQuestion && <button className="secondary" onClick={() => setDismissedQuestion(undefined)}>이번 질문 다시 보기</button>}
+      {showQuestion && selectedCell && <TurnDialog key={selectedCell.question.id} cell={selectedCell} text={game.question?.text}
+        dismiss={() => setDismissedQuestion(selectedCell.question.id)} candidates={candidates.map(([, member]) => member.name)}
+        winners={invited.map(id => members[id]?.name || '연결이 끊긴 참여자')}
+        onSpin={isMine ? () => act('spin') : undefined}
+        spinDisabled={actionDisabled || candidates.every(([id]) => invited.includes(id))}>
+        {canAct && isMine && <div className="button-row board-turn-buttons">
+          <button className="secondary" disabled={actionDisabled || !game.remaining || !replacements} onClick={() => act('replace')}>질문 바꾸기</button>
+          <button className="secondary" disabled={actionDisabled} onClick={() => act('pass')}>PASS · 질문 건너뛰기</button>
+          {allowNext && <label className="inline-label">다음 참여자<select value={selectedNext} onChange={event => setNext(event.target.value)}><option value="">선택해 주세요</option>{choices.map(id => <option key={id} value={id}>{members[id].name}</option>)}</select></label>}
+          <button className="primary" disabled={actionDisabled || (mustChoose && !selectedNext)} onClick={() => act('done')}>나눔 완료 · 다음 차례</button>
+        </div>}
+      </TurnDialog>}
       {game.awaiting != null && <p className="notice">진행자가 다음 참여자를 고르고 있어요.</p>}
-      {canAct && !openPick && <div className="action-line">
+      {!selectedCell && canAct && !openPick && <div className="action-line">
         {game.question && <>
-          <button className="secondary" disabled={actionDisabled || !game.remaining || !eligible(room, game.question.card).length} onClick={() => act('replace')}>질문 바꾸기</button>
-          {!eligible(room, game.question.card).length && <span className="muted">이 카드의 질문이 모두 공개됐어요.</span>}</>}
+          <button className="secondary" disabled={actionDisabled || !game.remaining || !replacements} onClick={() => act('replace')}>질문 바꾸기</button>
+          {!replacements && <span className="muted">이 주제에서 열 수 있는 질문을 모두 나눴어요.</span>}</>}
         {allowNext && <label className="inline-label">다음 참여자<select value={selectedNext} onChange={e => setNext(e.target.value)}><option value="">선택해 주세요</option>{choices.map(id => <option key={id} value={id}>{members[id].name}</option>)}</select></label>}
-        <button className="secondary" disabled={actionDisabled} onClick={() => act('pass')}>질문 건너뛰기</button>
-        {game.question && <button className="primary" disabled={actionDisabled || (!!mustChoose && !selectedNext)} onClick={() => act('done')}>나눔 완료 및 다음 카드</button>}
+        <button className="secondary" disabled={actionDisabled} onClick={() => act('pass')}>PASS · 질문 건너뛰기</button>
+        {game.question && <button className="primary" disabled={actionDisabled || (!!mustChoose && !selectedNext)} onClick={() => act('done')}>나눔 완료 · 다음 차례</button>}
       </div>}
       {pending && <p role="status">요청 처리 중…</p>}
       <section className="panel reaction-panel"><h2>마음을 전해요</h2><div className="button-row">{reactions.map((label, i) => <button key={label} className="reaction" disabled={!available || localNow - lastReaction < 2000} onClick={() => respond(i)}>{label}</button>)}</div>
@@ -241,12 +284,11 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
     {game.status === 'ended' && <section className="panel closing">
       <span className="tile-icon mint"><Signal size={23} /></span><h2>함께해 주셔서 감사해요</h2>
       <div className="stats"><span><strong>{Object.keys(room.admitted || members).length}</strong>전체 참여 인원</span><span><strong>{game.round}</strong>진행 라운드</span><span><strong>{game.shared}</strong>나눈 질문</span></div>
-      <p>사용한 카드 · {Object.keys(game.usedCards || {}).map(card => cards[card as Card][0]).join(', ') || '아직 없어요'}</p>
+      <p>나눈 주제 · {Object.keys(game.usedCards || {}).map(card => topics[card as Topic]?.title || cards[card as Card][0]).join(', ') || '아직 없어요'}</p>
       <blockquote className="verse"><div><p>“항상 기뻐하라 쉬지 말고 기도하라 범사에 감사하라 이것이 그리스도 예수 안에서 너희를 향하신 하나님의 뜻이니라.”</p><cite>데살로니가전서 5장 16~18절</cite></div></blockquote>
       <p>오늘의 나눔이 서로를 향한 기도가 되고, 우리의 삶이 복음을 전하는 통로가 되기를 소망합니다.</p>
     </section>}
-    {host && <Admin code={code} room={room} queue={queue} presence={presence} bank={bank(room)} now={now} disabled={!available}
+    {host && <Admin code={code} room={room} queue={queue} presence={presence} bank={bank(room, true)} now={now} disabled={!available}
       offlineFor={id => offline.current[id] ? localNow - offline.current[id] : 0} edit={edit} run={run} leave={leave} />}
   </>
 }
-

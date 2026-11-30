@@ -1,8 +1,8 @@
-import { BookOpen, Footprints, HandHeart, Heart, MessageCircle, Sparkles } from 'lucide-react'
+import { BookOpen, Footprints, Flower2, Hand, MessageCircle, Sparkles } from 'lucide-react'
 import { cardIds, cards, levels, type Card, type Question } from './game'
 import { useEffect, useState } from 'react'
 
-const icons = { grateful: Heart, word: BookOpen, blessing: HandHeart, open: MessageCircle, practice: Footprints, partner: Sparkles }
+const icons = { grateful: Flower2, word: BookOpen, blessing: Hand, open: MessageCircle, practice: Footprints, partner: Sparkles }
 export function CardIcon({ card, size = 24 }: { card: Card; size?: number }) {
   if (card === 'prayer') return <span className="prayer-icon" style={{ fontSize: size * .84 }} aria-hidden="true">🙏</span>
   const Icon = icons[card]
@@ -93,4 +93,3 @@ export function useClock() {
   }, [])
   return time
 }
-

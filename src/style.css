@@ -54,7 +54,7 @@ cite{font-style:normal}
 .art-right{background:#d5c4e3;color:#604b70;transform:translate(6%,-51%) rotate(20deg);padding-left:40px}
 .art-front{transform:translate(-50%,-46%) rotate(-4deg);background:radial-gradient(at 54% 53%,#fff1c8,#f0d6a2);color:#7b5123;grid-template-rows:36px 1fr 29px 29px;text-align:center}
 .art-line{align-self:end;font-size:.56rem;letter-spacing:.13em;font-weight:900}
-.art-heart{display:grid;place-items:center;width:91px;height:91px;border:1px solid #b0874b6e;border-radius:50%;box-shadow:0 0 0 6px #fff5d766}
+.art-flower{display:grid;place-items:center;width:91px;height:91px;border:1px solid #b0874b6e;border-radius:50%;box-shadow:0 0 0 6px #fff5d766}
 .art-front strong{font-size:1.35rem;align-self:center}
 .art-dot{font-size:.75rem}
 .art-star{position:absolute;color:#e8ebba}

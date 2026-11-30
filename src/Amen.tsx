@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState } from 'react'
+import { Laugh, X } from 'lucide-react'
+import { amenGroups, bibleLines, dialogues, jokes } from './amen-data'
+import { CharacterArt, characters, type Character, type CharacterPose } from './Characters'
+import type { Mood } from './AmenArt'
+import './amen.css'
+export { AmenArt } from './AmenArt'
+
+export type AmenEvent = keyof typeof amenGroups
+export type Cue = { cast: Character[]; line: string; mood?: Mood; pose?: CharacterPose; citation?: string; place?: string; durationMs?: number }
+const PREF = 'faith.amen.visible'
+const PREF_EVENT = 'faith:amen-preference'
+export const amenEnabled = () => localStorage.getItem(PREF) !== 'off'
+export function setAmenEnabled(value: boolean) {
+  localStorage.setItem(PREF, value ? 'on' : 'off')
+  window.dispatchEvent(new Event(PREF_EVENT))
+}
+const take = <T,>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]
+const locations = ['upper-start', 'upper-end', 'lower-start', 'lower-end', 'near-title', 'near-cards', 'between-cards', 'edge', 'near-menu', 'footer', 'near-roster', 'near-result']
+let lastAppearance = -Infinity
+let lastLine = ''
+let previousJoke = ''
+const reactionsAfter = { amen: '안 웃었양...?', thanks: '웃어주셔서 감사린~', grow: '다음 개그도 쑥쑥 자라겠죠?', gospel: '그럼 이만 헤엄쳐 갈게요!', shalom: '아재개그도 인내가 필요합니다.', word: '다음 쪽에 새 개그를 준비할게요.' } as const
+function drawJoke() {
+  const joke = take(jokes.filter(item => item.id !== previousJoke))
+  previousJoke = joke.id
+  return joke
+}
+export function useMascotCue() {
+  const [cue, setCue] = useState<Cue>()
+  const timer = useRef<number | undefined>(undefined)
+  const recent = useRef({ line: '', at: 0 })
+  function clear() { window.clearTimeout(timer.current); setCue(undefined) }
+  function send(next: Cue) {
+    const now = Date.now()
+    if (recent.current.line === next.line && now - recent.current.at < 1200) return
+    recent.current = { line: next.line, at: now }
+    window.clearTimeout(timer.current)
+    setCue(next)
+    timer.current = window.setTimeout(clear, next.durationMs ?? (next.citation ? 6500 : 4400))
+  }
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  return { cue, send, clear }
+}
+
+type JokeData = (typeof jokes)[number]
+function Joke({ value, onDone }: { value: JokeData; onDone?: () => void }) {
+  const [answer, setAnswer] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAnswer(true), 3000)
+    return () => window.clearTimeout(timer)
+  }, [])
+  useEffect(() => {
+    if (!answer || !onDone) return
+    const timer = window.setTimeout(onDone, value.durationMs - 3000)
+    return () => window.clearTimeout(timer)
+  }, [answer])
+  return <button type="button" className="amen-joke-card" aria-label={answer ? undefined : '정답 공개'} onClick={() => setAnswer(true)}>
+    <CharacterArt character={value.character} mood={answer ? 'smile' : value.mood} pose={answer ? 'jump' : value.pose} />
+    <span aria-live="polite"><strong>{characters[value.character][0]}</strong><span>{value.question}</span>
+      {answer ? <em>{value.answer}</em> : <small>터치해서 정답 공개</small>}</span>
+  </button>
+}
+
+export function MascotMessage({ cue, dismiss }: { cue?: Cue; dismiss?: () => void }) {
+  if (!cue) return null
+  return <aside className={`amen-panel place-${cue.place || 'edge'}`} aria-label="캐릭터 메시지">
+    <div className="amen-cast">{cue.cast.map(character => <CharacterArt key={character} character={character} mood={cue.mood || 'smile'} pose={cue.pose || 'peek'} />)}</div>
+    <div className="amen-speech" role="status"><strong>{cue.cast.map(character => characters[character][0]).join(' · ')}</strong>
+      <p>{cue.line}</p>{cue.citation && <cite>{cue.citation}</cite>}
+    </div>
+    {dismiss && <button type="button" className="icon-button" aria-label="캐릭터 닫기" onClick={dismiss}><X size={17}/></button>}
+  </aside>
+}
+const directions: Record<AmenEvent, CharacterPose> = {
+  welcome: 'wave', ready: 'peek', picked: 'still', changed: 'tilt', exhausted: 'speech',
+  finished: 'jump', idle: 'peek', miniStart: 'jump', miniEnd: 'wave', closing: 'wave',
+}
+export function AmenMascot({ event, token, silent = false, quiet = false }: { event: AmenEvent; token: string; silent?: boolean; quiet?: boolean }) {
+  const [enabled, setEnabled] = useState(amenEnabled)
+  const [joke, setJoke] = useState<JokeData>()
+  const signal = useMascotCue()
+  const blocked = !enabled || silent
+  const latest = useRef({ blocked, cue: signal.cue, joke })
+  latest.current = { blocked, cue: signal.cue, joke }
+  useEffect(() => {
+    const update = () => setEnabled(amenEnabled())
+    window.addEventListener(PREF_EVENT, update)
+    return () => window.removeEventListener(PREF_EVENT, update)
+  }, [])
+  useEffect(() => {
+    if (blocked) { signal.clear(); setJoke(undefined) }
+  }, [blocked])
+  useEffect(() => {
+    if (blocked || document.hidden || Date.now() - lastAppearance < 60000 || Math.random() >= .15 || latest.current.joke) return
+    const verse = !quiet && Math.random() < .12 ? take(bibleLines) : undefined
+    const choice = verse?.text !== lastLine ? verse : undefined
+    const dialogue = take(dialogues.filter(value => value.event === event && value.text !== lastLine))
+    const line = choice?.text || dialogue.text
+    lastLine = line
+    lastAppearance = Date.now()
+    signal.send({ cast: [choice ? 'word' : dialogue.character], line: choice ? `“${line}”` : line,
+      pose: quiet ? 'still' : choice ? 'read' : directions[event], mood: dialogue.mood, citation: choice ? `${choice.reference} · 개역한글 (대한성서공회)` : undefined, durationMs: choice ? 6500 : dialogue.durationMs, place: take(locations) })
+  }, [event, token])
+  useEffect(() => {
+    if (blocked || quiet) return
+    let timer: number
+    function schedule() {
+      window.clearTimeout(timer)
+      if (document.hidden) return
+      timer = window.setTimeout(() => {
+        if (!latest.current.blocked && !latest.current.cue && !latest.current.joke) setJoke(drawJoke())
+        schedule()
+      }, 90000 + Math.random() * 90000)
+    }
+    schedule()
+    document.addEventListener('visibilitychange', schedule)
+    return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', schedule) }
+  }, [blocked, quiet])
+  if (blocked) return null
+  if (joke && !quiet) return <aside className="amen-panel place-edge" aria-label="아재개그">
+    <Joke key={joke.id} value={joke} onDone={() => {
+      setJoke(undefined)
+      if (Math.random() < .12) signal.send({ cast: [joke.character], line: reactionsAfter[joke.character], mood: 'awkward', pose: 'tilt' })
+    }} />
+    <button type="button" className="icon-button" aria-label="아재개그 닫기" onClick={() => setJoke(undefined)}><X size={17}/></button>
+  </aside>
+  return <MascotMessage cue={signal.cue} dismiss={signal.clear} />
+}
+export function JokePanel() {
+  const [joke, setJoke] = useState<JokeData>()
+  return <section className="panel amen-jokes">
+    <h2>랜덤 아재개그</h2>
+    <button type="button" className="secondary" onClick={() => setJoke(drawJoke())}><Laugh size={17}/> 개그 듣기</button>
+    {joke && <Joke key={joke.id} value={joke} onDone={() => setJoke(undefined)}/>}
+  </section>
+}

@@ -1,3 +1,4 @@
+import { boardById, boardCells, topicIds, revealMs, rollPhase } from '../src/sharing-board.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { advance, applyAction, cardIds, defaults, eligible, makeRoom, partnerQuestions, roomCards, removeMember, resetRound, type Room } from '../src/game.ts'
@@ -67,13 +68,74 @@ test('player picks next; PASS can fall back; host mode waits for host choice', (
   assert.equal(removeMember(game, 'two', .2).game.current, 'host')
 })
 
-test('an event appears after the configured number of completions and consumes its ID', () => {
-  let game = resetRound(room(), .2)
+test('legacy event settings cannot trigger whole-group sharing', () => {
+  let game = resetRound({ ...room(), settings: { ...room().settings, events: true } }, .2)
   for (let n = 0; n < 5; n++) game = step(pick(game), 'done')
   assert.equal(game.game.shared, 5)
-  assert.ok(game.game.event?.special)
-  assert.ok(game.game.used?.[game.game.event!.id])
-  assert.throws(() => step(game, 'pass'))
+  assert.equal(game.game.event, undefined)
+  assert.equal(Object.keys(game.game.used!).length, 5)
+})
+
+test('the board has 36 unique coordinates split across four topics and six hidden cells', () => {
+  assert.equal(boardById.size, 36)
+  assert.equal(boardCells.filter(cell => cell.hidden).length, 6)
+  for (const topic of topicIds) assert.equal(boardCells.filter(cell => cell.card === topic).length, 9)
+})
+
+test('a room shares one board roll and accepts at most two distinct invitations from the active player', () => {
+  const initial = room()
+  const open = resetRound({ ...initial, settings: { ...initial.settings, mode: 'open' } }, 0)
+  const action = { type: 'roll', rev: open.game.rev } as const
+  const first = applyAction(open, 'one', action, 0)
+  assert.equal(first.game.question?.id, 'board-1-1')
+  assert.throws(() => applyAction(first, 'two', action, 0))
+  const invite = (value: Room, actor: string, next: string) =>
+    applyAction(value, actor, { type: 'invite', rev: value.game.rev, next }, 0)
+  assert.throws(() => invite(first, 'two', 'host'))
+  assert.throws(() => invite(first, 'one', 'one'))
+  const invited = invite(first, 'one', 'two')
+  assert.throws(() => invite(invited, 'one', 'two'))
+  const second = invite(invited, 'one', 'host')
+  assert.deepEqual(second.game.invited, ['two', 'host'])
+  const replacement = step(second, 'replace')
+  assert.equal(replacement.game.question?.card, first.game.question?.card)
+  assert.notEqual(replacement.game.question?.id, first.game.question?.id)
+  assert.equal(replacement.game.invited, undefined)
+  assert.equal(replacement.game.remaining, 1)
+  const third = step(replacement, 'done')
+  assert.equal(third.game.invited, undefined)
+  assert.equal(third.game.current, '')
+})
+
+test('speakers are drawn from connected members, never duplicated in one turn and stop at the limit', () => {
+  const starting = resetRound(room(), 0)
+  const roll = applyAction(starting, 'host', { type: 'roll', rev: starting.game.rev }, 0)
+  const draw = (state: Room) => applyAction(state, 'host', { type: 'spin', rev: state.game.rev }, 0, ['two', 'one'])
+  const first = draw(roll)
+  const second = draw(first)
+  assert.deepEqual(second.game.invited, ['two', 'one'])
+  assert.throws(() => draw(second))
+  assert.throws(() => applyAction(roll, 'one', { type: 'spin', rev: roll.game.rev }, 0))
+})
+
+test('a board roll locks the turn until the shared reveal time and exhausts all 36 distinct cells', () => {
+  const base = room()
+  let state = resetRound({ ...base, settings: { ...base.settings, mode: 'open' } }, 0)
+  for (let turn = 0; turn < 36; turn++) {
+    const at = 10000 + turn * 5000
+    const actor = turn % 2 ? 'two' : 'one'
+    const rolled = applyAction(state, actor, { type: 'roll', rev: state.game.rev }, 0, undefined, at)
+    assert.equal(rolled.game.question?.id, boardCells[turn].question.id)
+    assert.equal(rollPhase(rolled.game.roll, at), 'rolling')
+    assert.equal(rollPhase(rolled.game.roll, at + 1500), 'row')
+    assert.equal(rollPhase(rolled.game.roll, at + 1700), 'cell')
+    const action = { type: turn % 2 ? 'pass' : 'done', rev: rolled.game.rev } as const
+    assert.throws(() => applyAction(rolled, actor, action, 0, undefined, at + revealMs - 1))
+    state = applyAction(rolled, actor, action, 0, undefined, at + revealMs)
+    assert.equal(state.game.roll, undefined)
+  }
+  assert.equal(Object.keys(state.game.used!).length, 36)
+  assert.throws(() => applyAction(state, 'host', { type: 'roll', rev: state.game.rev }, 0))
 })
 
 test('an exhausted category fails without choosing repeats', () => {

@@ -1,0 +1,208 @@
+import { Dices, RotateCcw, Shuffle, Sparkles } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { boardById, boardCells, rollPhase, rowStopMs, columnStopMs, revealMs, type BoardRoll, speakerCount, topicIds, topics, type BoardCell } from './sharing-board'
+import { amenEnabled } from './Amen'
+import { CharacterArt, type Character } from './Characters'
+import './sharing-board.css'
+
+const pips = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]]
+const turns = ['', 'rotateY(0deg)', 'rotateX(-90deg)', 'rotateY(-90deg)', 'rotateY(90deg)', 'rotateX(90deg)', 'rotateY(180deg)']
+type Phase = ReturnType<typeof rollPhase>
+
+export function useRollPhase(roll?: BoardRoll, offset = 0) {
+  const [, update] = useState(0)
+  useEffect(() => {
+    if (!roll) return
+    const refresh = () => update(value => value + 1)
+    const now = Date.now() + offset
+    const timers = [roll.startedAt + rowStopMs, roll.startedAt + columnStopMs, roll.revealAt]
+      .filter(at => at >= now).map(at => window.setTimeout(refresh, at - now + 1))
+    document.addEventListener('visibilitychange', refresh)
+    return () => { timers.forEach(window.clearTimeout); document.removeEventListener('visibilitychange', refresh) }
+  }, [roll?.id, roll?.startedAt, roll?.revealAt, offset])
+  return rollPhase(roll, Date.now() + offset)
+}
+
+function DicePair({cell, phase, delay}: { cell?: BoardCell; phase: Phase; delay: number }) {
+  const [lag] = useState(() => delay)
+  return <div className="board-dice-pair" role="img" aria-label={phase === 'rolling' || phase === 'row' ? '주사위 굴리는 중' :
+    cell ? `세로 주사위 ${cell.row}, 가로 주사위 ${cell.column}` : '세로와 가로 주사위'}>
+    {[cell?.row ?? 1, cell?.column ?? 1].map((value, i) => {
+      const moving = phase === 'rolling' || (i === 1 && phase === 'row')
+      return <div key={i} className={`dice-station die-color-${i}`}>
+        <div className="dice-view"><div className={'dice-tumbler' + (moving ? ' tumbling' : '')}
+          style={{ animationDelay: `-${lag}ms`, animationDuration: `${i ? columnStopMs : rowStopMs}ms` }}>
+          <div className="dice-cube" style={{ transform: turns[value] }}>
+            {[1, 2, 3, 4, 5, 6].map(n => <div className={`cube-face face-${n}`} key={n}>
+              {Array.from({ length: 9 }, (_, j) => <i className={pips[n].includes(j) ? 'pip-on' : ''} key={j}/>)}</div>)}
+          </div></div></div>
+        <span>{i ? '가로' : '세로'} {cell && !moving ? value : '주사위'}</span>
+      </div>
+    })}
+  </div>
+}
+
+function boardCharacter(cell: BoardCell): Character {
+  if (cell.card === 'practice') return 'gospel'
+  if (cell.card === 'grateful') return 'thanks'
+  if (cell.card === 'word') return cell.row % 2 ? 'word' : 'shalom'
+  return cell.row % 2 ? 'amen' : 'grow'
+}
+
+export function SharingBoard({ selected, used, onRoll, disabled, remaining, phase, roll, time }: {
+  phase: Phase; roll?: BoardRoll; time: number
+  selected?: BoardCell
+  used?: Record<string, true>
+  onRoll?: () => void
+  disabled?: boolean
+  remaining: number
+}) {
+  const landed = phase === 'cell' || phase === 'revealed'
+  const complete = boardCells.every(cell => used?.[cell.question.id]) && !selected
+  const mascot = selected && amenEnabled() && (phase === 'cell' ? boardCharacter(selected) :
+    phase === 'rolling' && roll && roll.startedAt % 100 < 15 ? 'amen' : undefined)
+  return <section data-phase={phase} className="panel sharing-board" aria-label="주사위 신앙 나눔판">
+    <div className="sharing-head">
+      <div><h2>주사위 신앙 나눔판</h2><p className="muted">두 주사위가 만나는 칸에서 오늘의 이야기를 열어요.</p></div>
+    </div>
+    <div className="board-launch">
+      <DicePair key={roll?.id ?? selected?.question.id ?? 'idle'} cell={selected} phase={phase} delay={roll ? Math.max(0, time - roll.startedAt) : 0}/>
+      {onRoll && <button type="button" className="primary" onClick={onRoll} disabled={disabled || !remaining}><Dices size={20}/> 주사위 굴리기</button>}
+    </div>
+    {mascot && <div className="board-cameo"><CharacterArt character={mascot} pose="peek"/><span>{phase === 'rolling' ? '어떤 질문이 나올까양?' : selected?.hidden ? '히든 질문 발견!' : '이 칸에서 이야기를 나눠요.'}</span></div>}
+    <div className="sharing-key">{topicIds.map(id => <span className={`sharing-${id}`} key={id}>{topics[id].title}</span>)}<span className="sharing-secret"><Sparkles size={14}/> 히든 질문</span></div>
+    <table className={'sharing-grid' + (selected && landed ? ' board-focus' : '')} aria-label="세로 주사위와 가로 주사위 좌표">
+      <thead><tr><th scope="col"><Dices size={17} aria-hidden="true"/><span className="sr-only">세로 / 가로</span></th>{[1, 2, 3, 4, 5, 6].map(n => <th key={n} scope="col">{n}</th>)}</tr></thead>
+      <tbody>{[1, 2, 3, 4, 5, 6].map(row => <tr key={row}><th scope="row">{row}</th>
+        {boardCells.slice((row - 1) * 6, row * 6).map(cell => {
+          const active = selected?.question.id === cell.question.id
+          const current = active && landed
+          const rowLit = phase !== 'rolling' && selected?.row === cell.row
+          const columnLit = landed && selected?.column === cell.column
+          const spent = !!used?.[cell.question.id] && !active
+          const concealed = cell.hidden && !current
+          return <td key={cell.column} className={`${concealed ? 'sharing-secret' : 'sharing-' + cell.card}${spent ? ' sharing-spent' : ''}${rowLit ? ' row-lit' : ''}${columnLit ? ' column-lit' : ''}`} aria-current={current ? 'true' : undefined}>
+            <span aria-label={spent ? '사용 완료' : concealed ? '히든 질문' : topics[cell.card].title}>
+              {spent ? '✓' : concealed ? <Sparkles size={17} aria-hidden="true"/> : topics[cell.card].short}
+            </span>
+          </td>
+        })}</tr>)}</tbody>
+    </table>
+    <p className="sharing-status" role="status">{complete ? '모든 질문을 함께 나눴어요!' : phase === 'rolling' ? '주사위를 굴리는 중이에요.' : phase === 'row' ? `세로 ${selected?.row}칸` : selected ? `세로 ${selected.row} · 가로 ${selected.column}${selected.hidden ? ' · 히든 질문 발견!' : ''}` : remaining ? `열리지 않은 질문 ${remaining}개` : '열 수 있는 질문을 모두 나눴어요.'}</p>
+    {complete && <p>함께해서 감사린~</p>}
+  </section>
+}
+
+export function BoardQuestion({ cell, text }: { cell: BoardCell; text: string }) {
+  return <article className={`panel sharing-question sharing-${cell.card}${cell.hidden ? ' board-hidden-card' : ''}`} aria-live="polite" key={cell.question.id}>
+    {cell.hidden && <div className="hidden-discovery">{amenEnabled() && <CharacterArt character={boardCharacter(cell)} pose="peek"/>}<strong>✦ 히든 질문 발견!</strong></div>}
+    <div className="kicker">{topics[cell.card].title}</div>
+    <h2>{text}</h2>
+    <details className="board-answer-tip"><summary>답변 힌트 보기</summary><p>{text === cell.question.text ? cell.tip : '기억나는 장면이나 생각 한 가지부터 짧게 이야기해 보세요.'}</p></details>
+    {cell.hidden && <p>히든 질문이에요. 최대 두 분의 답을 들어봐요.</p>}
+    <small>나누고 싶은 만큼만 말해도 좋아요. 대답은 건너뛸 수 있어요.</small>
+  </article>
+}
+
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export function TurnDialog({ cell, text, dismiss, candidates, winners, onSpin, spinDisabled, children }: {
+  cell: BoardCell; text?: string; dismiss: () => void; candidates: string[]; winners: string[]
+  onSpin?: () => void; spinDisabled?: boolean; children?: ReactNode
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [beat, setBeat] = useState(0)
+  const [revealed, setRevealed] = useState(winners.length)
+  const spinning = !reduced() && revealed < winners.length
+  useEffect(() => {
+    const element = dialog.current
+    element?.showModal()
+    return () => element?.close()
+  }, [])
+  useEffect(() => {
+    if (!spinning) return
+    let tick = 0
+    let timer: number
+    function advance() {
+      setBeat(++tick)
+      if (tick < 18) timer = window.setTimeout(advance, 43 + tick * tick * .9)
+      else setRevealed(winners.length)
+    }
+    advance()
+    return () => window.clearTimeout(timer)
+  }, [spinning, winners.length])
+  const roster = [...new Set([...candidates, ...winners])]
+  const shown = reduced() ? winners : winners.slice(0, revealed)
+  return <dialog ref={dialog} className="board-dialog" aria-labelledby="board-dialog-title" onCancel={event => { event.preventDefault(); dismiss() }}>
+    <div className="board-dialog-top"><h2 id="board-dialog-title">이번 차례</h2><button type="button" className="secondary" onClick={dismiss}>판 보기</button></div>
+    <div className="card-position" role="img" aria-label={`세로 주사위 ${cell.row}, 가로 주사위 ${cell.column}`}>
+      <div className="coordinate-map" aria-hidden="true">{boardCells.map(c => <i key={c.question.id} className={c === cell ? 'map-selected' : c.row === cell.row || c.column === cell.column ? 'map-line' : ''}/>)}</div>
+      <strong>세로 {cell.row} · 가로 {cell.column}　[{cell.row}, {cell.column}]</strong>
+    </div>
+    <>
+      <BoardQuestion cell={cell} text={text ?? cell.question.text}/>
+      <section className="board-roulette" aria-label="이름 룰렛">
+        <div className="board-roulette-top"><h3>누가 답할까요?</h3>
+        {onSpin && <button type="button" className="primary" disabled={spinDisabled || spinning || !candidates.length || winners.length >= speakerCount(cell)} onClick={onSpin}><Shuffle size={17}/> 이름 룰렛 돌리기</button>}</div>
+        {spinning && <div className="board-wheel" aria-hidden="true">
+          <span>{roster[(beat + roster.length - 1) % roster.length]}</span>
+          <strong key={beat}>{roster[beat % roster.length]}</strong>
+          <span>{roster[(beat + 1) % roster.length]}</span>
+        </div>}
+        {!spinning && !shown.length && <p className="muted">{roster.length ? '질문을 읽고 이름 룰렛을 돌려요.' : '룰렛에 넣을 참여자 이름이 필요해요.'}</p>}
+        {!!shown.length && <p className="board-winner" aria-live="polite">{shown.map(name => `${name} 님`).join(' · ')}</p>}
+      </section>
+      {!spinning && children}
+    </>
+  </dialog>
+}
+
+export function HomeSharingBoard() {
+  const [seen, setSeen] = useState<Record<string, true>>({})
+  const [timing, setTiming] = useState<BoardRoll>()
+  const time = Date.now()
+  const phase = useRollPhase(timing)
+  const [current, setCurrent] = useState<string>()
+  const [names, setNames] = useState('')
+  const [winners, setWinners] = useState<string[]>([])
+  const [called, setCalled] = useState<string[]>([])
+  const [visible, setVisible] = useState(false)
+  const participants = [...new Set(names.split(/[,\n]/).map(name => name.trim()).filter(Boolean))]
+  const [turn, setTurn] = useState(1)
+  const available = boardCells.filter(cell => !seen[cell.question.id])
+  function roll() {
+    if (current || !available.length) return
+    const cell = available[Math.floor(Math.random() * available.length)]
+    const startedAt = Date.now()
+    setTiming({ id: `${startedAt}-${cell.question.id}`, startedAt, revealAt: startedAt + revealMs })
+    setCurrent(cell.question.id)
+    setWinners([])
+    setVisible(true)
+    setSeen({ ...seen, [cell.question.id]: true })
+  }
+  const cell = current ? boardById.get(current) : undefined
+  function spin() {
+    const eligible = participants.filter(name => !winners.includes(name))
+    const fresh = eligible.filter(name => !called.includes(name))
+    const pool = fresh.length ? fresh : eligible
+    if (!pool.length) return
+    const winner = pool[Math.floor(Math.random() * pool.length)]
+    setWinners([...winners, winner])
+    setCalled(fresh.length ? [...called, winner] : [...winners, winner])
+  }
+  function next() { setTiming(undefined); setVisible(false); setCurrent(undefined); setTurn(turn + 1) }
+  return <div className="sharing-page">
+    <section className="panel"><label className="form">참여자 이름
+      <textarea value={names} onChange={event => setNames(event.target.value)} placeholder="지민, 민수, 하늘" maxLength={800}/>
+    </label><p className="muted">쉼표나 줄바꿈으로 이름을 구분해 주세요. {participants.length ? `${participants.length}명 입력됨` : ''}</p></section>
+    <p><strong>{turn}번째 차례</strong></p>
+    <SharingBoard phase={phase} roll={timing} time={time} selected={cell} used={seen} onRoll={roll} disabled={!!cell} remaining={available.length}/>
+    {cell && !visible && <button className="secondary" onClick={() => setVisible(true)}>이번 질문 다시 보기</button>}
+    {cell && visible && phase === 'revealed' && <TurnDialog key={cell.question.id} cell={cell} dismiss={() => setVisible(false)} candidates={participants}
+      winners={winners} onSpin={spin} spinDisabled={participants.every(name => winners.includes(name))}>
+      <div className="button-row"><button className="primary" onClick={next}>나눔 완료 · 다음 차례</button>
+      <button className="secondary" onClick={next}>PASS · 질문 건너뛰기</button></div>
+    </TurnDialog>}
+    {!cell && <button className="secondary" disabled={turn === 1} onClick={() => { setSeen({}); setCalled([]); setTurn(1) }}><RotateCcw size={17}/> 처음부터</button>}
+  </div>
+}
