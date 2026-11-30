@@ -28,6 +28,7 @@ export function RapCard({ verse, close, autoClose = false }: { verse: RapVerse; 
     return () => window.clearTimeout(timer)
   }, [autoClose, played])
   useEffect(() => {
+    window.speechSynthesis?.getVoices()
     const timers = verse.slice(1).map((_, i) => window.setTimeout(() => setBar(i + 1), (i + 1) * 2150))
     return () => {
       timers.forEach(timer => window.clearTimeout(timer))
