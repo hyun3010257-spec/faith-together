@@ -92,4 +92,12 @@
 .board-wheel strong { animation: board-name-tick .19s ease-out; }
 @keyframes board-name-tick { from { transform: translateX(13px); opacity: .6; } }
 .board-turn-buttons, .board-dialog > .button-row { margin-top: 12px; }
+.weekly-practice { margin-block: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--soft); }
+.weekly-practice h3 { margin: 0 0 6px; }
+.weekly-practice p { margin: 4px 0 10px; overflow-wrap: anywhere; }
+.weekly-practice-chosen strong { display: block; color: var(--green); }
+.weekly-practice-options { margin-bottom: 12px; }
+.weekly-practice-options button { white-space: normal; text-align: left; }
+.weekly-practice-options button[aria-pressed="true"] { outline: 2px solid var(--green); outline-offset: -2px; }
+.weekly-practice form > button { margin-top: 9px; }
 @media (prefers-reduced-motion: reduce) { .board-dice-moving .board-die, .board-wheel strong { animation: none; } }

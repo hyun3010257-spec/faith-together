@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, DoorOpen, Play, QrCode, Signal, Sparkles, Users, Waves, WifiOff } from 'lucide-react'
 import QRCode from 'qrcode'
 import { SharingBoard, TurnDialog, useRollPhase } from './SharingBoard'
+import { WeeklyPractice } from './WeeklyPractice'
 import { boardById, topics, type Topic } from './sharing-board'
 import { Opening, QuestionCard, playChime, useClock } from './ui'
 import { Admin, TimerDisplay } from './Admin'
@@ -186,7 +187,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   const invited = game.invited || []
   const candidates = speakerPool(game, roster.filter(([id]) => presence[id]).map(([id]) => id), Object.keys(queue))
   const progress = `나눔 완료 ${roster.filter(([id]) => game.spoken?.[id]).length} / ${roster.length}명`
-  const showQuestion = !balanceVisible && phase === 'revealed' && !!selectedCell && dismissedQuestion !== selectedCell.question.id
+  const showQuestion = !balanceVisible && phase === 'revealed' && !!selectedCell && (isMine || dismissedQuestion !== selectedCell.question.id)
   const actionDisabled = phase !== 'revealed' || !available || pending || !canAct
   const edit = (apply: (latest: Room) => Room) => run(() => changeRoom(code, apply))
   function act(type: Action['type'], card?: Card, inviteId?: string) {
@@ -272,13 +273,6 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
         void run(() => set(node(`miniRequests/${code}/${uid}`), command))
       }} />}
     <RoomAmen room={room} uid={uid} miniActive={miniActive} />
-    {game.status === 'playing' && game.reflectionUntil && <section className="panel spaced reflection-panel" aria-labelledby="reflection-heading">
-      <div className="section-head"><h2 id="reflection-heading">마무리 1분</h2>
-        <strong role="timer" aria-label="마무리 남은 시간">{Math.max(0, Math.ceil((game.reflectionUntil - now) / 1000))}초</strong></div>
-      <ul><li>오늘 기억에 남은 한마디는 뭐예요?</li><li>이번 주에 해 보고 싶은 작은 실천은 뭐예요?</li></ul>
-      <p role="status">{now < game.reflectionUntil ? '한 가지를 골라 잠깐 생각해 봐요.' : '원하는 분 한두 명이 편하게 나눠요.'}</p>
-      {host && <button type="button" className="secondary" disabled={!available} onClick={toggleReflection}>마무리 닫기</button>}
-    </section>}
     {!!game.plannedOrder?.length && <section className="panel spaced" aria-label="정해진 나눔 순서"><h2>정해진 나눔 순서</h2><ol className="mini-turn-order">
       {game.plannedOrder.filter(id => members[id]).map(id => <li key={id}>{members[id].name}{game.plannedDone?.[id] === 'done' ? ' · 나눔 완료' : game.plannedDone?.[id] === 'pass' ? ' · 건너뜀' : id === game.current ? ' · 현재' : id === game.planned?.[0] ? ' · 다음' : ' · 대기'}</li>)}
     </ol></section>}
@@ -317,16 +311,26 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
         onRoll={() => act('roll')} disabled={actionDisabled || !!game.question || miniActive} />
       <div className="button-row spaced"><strong>{progress}</strong>{!showQuestion && rejoin}
         {host && !game.reflectionUntil && <button type="button" className="secondary"
-          disabled={!available || miniActive || !!game.question || !!game.event || game.awaiting != null} onClick={toggleReflection}>마무리 1분</button>}
+          disabled={!available || miniActive || !!game.question || !!game.event || game.awaiting != null} onClick={toggleReflection}>마무리</button>}
       </div>
-      {!game.question && openPick && !miniActive && <p className="muted">자유 참여 모드에서는 누구나 주사위를 굴릴 수 있어요.</p>}
+      {game.reflectionUntil ? <section className="panel spaced reflection-panel" aria-labelledby="reflection-heading">
+        <div className="section-head"><h2 id="reflection-heading">마무리 1분</h2>
+          <strong role="timer" aria-label="마무리 남은 시간">{Math.max(0, Math.ceil((game.reflectionUntil - now) / 1000))}초</strong></div>
+        <ul><li>오늘 기억에 남은 한마디는 뭐예요?</li><li>이번 주에 해 보고 싶은 작은 실천은 뭐예요?</li></ul>
+        <p>{host ? '셀원들과 이야기한 뒤 이번 주에 함께 할 실천을 저장해 주세요.' : '셀원들과 무엇을 실천할지 이야기해 보세요. 진행자가 정한 내용을 저장하면 모두에게 보여요.'}</p>
+        <WeeklyPractice key={room.weeklyPractice} saved={room.weeklyPractice} disabled={!available}
+          onSave={host ? practice => void edit(latest => latest.game.status === 'playing' && latest.game.reflectionUntil
+            ? { ...latest, weeklyPractice: practice } : latest) : undefined}/>
+        {host && <button type="button" className="secondary spaced" disabled={!available} onClick={toggleReflection}>마무리 닫기</button>}
+      </section> : room.weeklyPractice && <WeeklyPractice saved={room.weeklyPractice}/>}
+      {!game.question && openPick && !miniActive && !game.reflectionUntil && <p className="muted">자유 참여 모드에서는 누구나 주사위를 굴릴 수 있어요.</p>}
       {!game.question && room.partnerUnlocked && <button type="button" className="secondary" onClick={() => act('pick', 'partner')} disabled={actionDisabled || !eligible(room, 'partner').length}><Sparkles size={16}/> 동역 질문 열기</button>}
       {game.question && <p className="notice" role="status">현재 차례 · {members[game.current]?.name} · 질문 변경권 {game.remaining}회</p>}
       {game.question && !selectedCell && <QuestionCard question={game.question}/>}
       {phase === 'revealed' && selectedCell && !showQuestion && <button className="secondary" onClick={() => setDismissedQuestion(undefined)}>이번 질문 다시 보기</button>}
       {showQuestion && selectedCell && <TurnDialog key={selectedCell.question.id} cell={selectedCell} text={game.question?.text}
         openBalance={connected && !balancePending ? openBalance : undefined}
-        dismiss={() => setDismissedQuestion(selectedCell.question.id)} candidates={candidates.map(id => members[id].name)} progress={progress}
+        dismiss={isMine ? undefined : () => setDismissedQuestion(selectedCell.question.id)} candidates={candidates.map(id => members[id].name)} progress={progress}
         winners={invited.map(id => members[id]?.name || '연결이 끊긴 참여자')}
         onSpin={isMine ? () => act('spin') : undefined}
         spinDisabled={actionDisabled || candidates.length === 0}>
@@ -356,6 +360,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       <div className="stats"><span><strong>{Object.keys(room.admitted || members).length}</strong>전체 참여 인원</span><span><strong>{game.round}</strong>진행 라운드</span><span><strong>{game.shared}</strong>나눈 질문</span></div>
       <p>나눈 주제 · {Object.keys(game.usedCards || {}).map(card => topics[card as Topic]?.title || cards[card as Card][0]).join(', ') || '아직 없어요'}</p>
       <blockquote className="verse"><div><p>“항상 기뻐하라 쉬지 말고 기도하라 범사에 감사하라 이것이 그리스도 예수 안에서 너희를 향하신 하나님의 뜻이니라.”</p><cite>데살로니가전서 5장 16~18절</cite></div></blockquote>
+      {room.weeklyPractice && <WeeklyPractice saved={room.weeklyPractice}/>}
       <p>오늘의 나눔이 서로를 향한 기도가 되고, 우리의 삶이 복음을 전하는 통로가 되기를 소망합니다.</p>
     </section>}
     {host && <Admin code={code} room={room} queue={queue} presence={presence} bank={bank(room, true)} now={now} disabled={!available}

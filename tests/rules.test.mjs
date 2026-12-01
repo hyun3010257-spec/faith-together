@@ -38,6 +38,8 @@ test('rules enforce room isolation, host ownership, turn requests, credit limits
     'members/second': { name: '둘째', joinedAt: 3 }, 'game/current': 'guest', 'game/status': 'playing', 'game/rev': 1 }))
   await assertSucceeds(get(path('guest', room)))
   await assertFails(set(path('guest', `${room}/game/remaining`), 5))
+  await assertFails(set(path('guest', `${room}/weeklyPractice`), '이번 주 함께 기도하기'))
+  await assertSucceeds(set(path('host', `${room}/weeklyPractice`), '이번 주 함께 기도하기'))
   await assertFails(set(path('guest', `${room}/host`), 'guest'))
   await assertFails(set(path('guest', `${room}/members/outsider`), { name: '외부인', joinedAt: 3 }))
   await assertFails(set(path('second', `${action}/second`), { type: 'pick', card: 'grateful', rev: 1 }))

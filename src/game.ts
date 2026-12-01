@@ -38,6 +38,7 @@ export type Game = {
 export type Timer = { kind: TimerType; end: number; left: number; resume?: boolean }
 export type Room = {
   balance?: BalanceRound
+  weeklyPractice?: string
   host: string; name: string; partnerUnlocked?: true; createdAt: number; settings: Settings; game: Game; timer?: Timer;
   mini?: Mini; miniApplied?: string; rouletteUsed?: string[];
   members: Record<string, Member>; admitted?: Record<string, true>; banned?: Record<string, true>;

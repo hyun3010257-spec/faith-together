@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { boardById, boardCells, rollPhase, rowStopMs, columnStopMs, revealMs, type BoardRoll, speakerCount, topicIds, topics, type BoardCell } from './sharing-board'
 import { amenEnabled } from './Amen'
 import { CharacterArt, type Character } from './Characters'
+import { WeeklyPractice } from './WeeklyPractice'
 import './sharing-board.css'
 
 const pips = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]]
@@ -110,7 +111,7 @@ export function BoardQuestion({ cell, text }: { cell: BoardCell; text: string })
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function TurnDialog({ cell, text, dismiss, candidates, winners, onSpin, spinDisabled, progress, openBalance, children }: {
-  cell: BoardCell; text?: string; dismiss: () => void; candidates: string[]; winners: string[]
+  cell: BoardCell; text?: string; dismiss?: () => void; candidates: string[]; winners: string[]
   onSpin?: () => void; spinDisabled?: boolean; progress?: string; openBalance?: () => void; children?: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -136,10 +137,10 @@ export function TurnDialog({ cell, text, dismiss, candidates, winners, onSpin, s
   }, [spinning, winners.length])
   const roster = [...new Set([...candidates, ...winners])]
   const shown = reduced() ? winners : winners.slice(0, revealed)
-  return <dialog ref={dialog} className="board-dialog" aria-labelledby="board-dialog-title" onCancel={event => { event.preventDefault(); dismiss() }}>
+  return <dialog ref={dialog} className="board-dialog" aria-labelledby="board-dialog-title" onCancel={event => { event.preventDefault(); dismiss?.() }}>
     <div className="board-dialog-top"><h2 id="board-dialog-title">이번 차례</h2><div className="button-row">
       {openBalance && <button type="button" className="secondary" onClick={openBalance}>밸런스 게임 열기</button>}
-      <button type="button" className="secondary" onClick={dismiss}>판 보기</button>
+      {dismiss && <button type="button" className="secondary" onClick={dismiss}>판 보기</button>}
     </div></div>
     <div className="card-position" role="img" aria-label={`세로 주사위 ${cell.row}, 가로 주사위 ${cell.column}`}>
       <div className="coordinate-map" aria-hidden="true">{boardCells.map(c => <i key={c.question.id} className={c === cell ? 'map-selected' : c.row === cell.row || c.column === cell.column ? 'map-line' : ''}/>)}</div>
@@ -174,18 +175,18 @@ export function HomeSharingBoard() {
   const [winners, setWinners] = useState<string[]>([])
   const [spoken, setSpoken] = useState<string[]>([])
   const [skipped, setSkipped] = useState<string[]>([])
-  const [visible, setVisible] = useState(false)
+  const [closing, setClosing] = useState(false)
+  const [practice, setPractice] = useState<string>()
   const participants = [...new Set(names.split(/[,\n]/).map(name => name.trim()).filter(Boolean))]
   const [turn, setTurn] = useState(1)
   const available = boardCells.filter(cell => !seen[cell.question.id])
   function roll() {
-    if (current || !available.length) return
+    if (current || closing || !available.length) return
     const cell = available[Math.floor(Math.random() * available.length)]
     const startedAt = Date.now()
     setTiming({ id: `${startedAt}-${cell.question.id}`, startedAt, revealAt: startedAt + revealMs })
     setCurrent(cell.question.id)
     setWinners([])
-    setVisible(true)
     setSeen({ ...seen, [cell.question.id]: true })
   }
   const cell = current ? boardById.get(current) : undefined
@@ -200,16 +201,18 @@ export function HomeSharingBoard() {
   function next(completed: boolean) {
     if (completed) setSpoken([...new Set([...spoken, ...winners])])
     else setSkipped([...new Set([...skipped, ...winners])])
-    setTiming(undefined); setVisible(false); setCurrent(undefined); setTurn(turn + 1)
+    setTiming(undefined); setCurrent(undefined); setTurn(turn + 1)
   }
   return <div className="sharing-page">
     <section className="panel"><label className="form">참여자 이름
       <textarea value={names} onChange={event => setNames(event.target.value)} placeholder="지민, 민수, 하늘" maxLength={800}/>
     </label><p className="muted">쉼표나 줄바꿈으로 이름을 구분해 주세요. {participants.length ? `${participants.length}명 입력됨` : ''}</p></section>
     <p><strong>{turn}번째 차례</strong></p>
-    <SharingBoard phase={phase} roll={timing} time={time} selected={cell} used={seen} onRoll={roll} disabled={!!cell} remaining={available.length}/>
-    {cell && !visible && <button className="secondary" onClick={() => setVisible(true)}>이번 질문 다시 보기</button>}
-    {cell && visible && phase === 'revealed' && <TurnDialog key={cell.question.id} cell={cell} dismiss={() => setVisible(false)} candidates={eligible}
+    <SharingBoard phase={phase} roll={timing} time={time} selected={cell} used={seen} onRoll={roll} disabled={!!cell || closing} remaining={available.length}/>
+    <div className="button-row"><button type="button" className="secondary" disabled={!!cell} aria-expanded={closing}
+      onClick={() => setClosing(!closing)}>{closing ? '마무리 닫기' : '마무리'}</button></div>
+    {(closing || practice) && <WeeklyPractice key={practice} saved={practice} onSave={closing ? setPractice : undefined}/>}
+    {cell && phase === 'revealed' && <TurnDialog key={cell.question.id} cell={cell} candidates={eligible}
       winners={winners} onSpin={spin} progress={participants.length ? `나눔 완료 ${participants.filter(name => spoken.includes(name)).length} / ${participants.length}명` : undefined}>
       <div className="button-row"><button className="primary" onClick={() => next(true)}>나눔 완료 · 다음 차례</button>
       <button className="secondary" onClick={() => next(false)}>PASS · 질문 건너뛰기</button></div>
