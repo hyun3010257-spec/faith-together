@@ -4,7 +4,7 @@ $token=New-Object -ComObject SAPI.SpObjectToken
 $token.SetId('HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech_OneCore\Voices\Tokens\MSTTS_V110_koKR_HeamiM')
 $speaker=New-Object -ComObject SAPI.SpVoice
 $speaker.Voice=$token
-$items=ConvertFrom-Json ([IO.File]::ReadAllText($Manifest))
+$items=@((ConvertFrom-Json ([IO.File]::ReadAllText($Manifest))) | Where-Object { $_.voice -ne 'chanbit' })
 foreach ($item in $items) {
   $speaker.Rate=[int]$item.rate
   $file=New-Object -ComObject SAPI.SpFileStream

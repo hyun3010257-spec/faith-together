@@ -43,7 +43,7 @@ export type Performance = { id: string; voiceId: string; act: StageAct; title: s
 export const performances: Performance[] = (Object.keys(stageActs) as StageAct[]).flatMap((act, i) =>
   catalogue.map((song, n) => ({
     id: act + '-' + song.id,
-    voiceId: act === 'dj' ? 'dj-' + song.id : 'rap-full-' + song.id,
+    voiceId: act === 'dj' ? 'dj-' + song.id : 'rap-male-v1-' + song.id,
     act, song: { ...song, rap: [...song.rap, ...rapEndings[song.id]] },
     title: act === 'dj' ? song.title + ' · ' + mixNames[n] : song.title,
     bpm: song.bpm + (act === 'dj' ? 10 : -8),

@@ -6,21 +6,27 @@ const temp = '../voice-render'
 const audio = 'public/voices'
 const outputRate = 16000
 fs.mkdirSync(temp, {recursive: true})
+const rapOnly = process.argv.includes('--rap-only')
 const groups = [
   ...performances.filter(({act}) => act !== 'dancer').map(({voiceId, act, song}) => ({
-    id: voiceId, rate: act === 'yechan' ? 3 : 1,
+    id: voiceId, rate: 1, voice: act === 'yechan' ? 'chanbit' : 'heami',
     lines: act === 'yechan' ? song.rap : [`DJ 온비트! ${song.title}!`, ...song.chorus.slice(1), ...song.chorus],
   })),
-  ...jokes.map(({id, question, answer}) => ({id, rate: 0, lines: [question, answer]})),
-]
+  ...jokes.map(({id, question, answer}) => ({id, rate: 0, voice: 'heami', lines: [question, answer]})),
+].filter(group => !rapOnly || group.voice === 'chanbit')
 
 if (process.argv[2] === 'manifest') {
-  const clips = groups.flatMap(({id, rate, lines}) => lines.map((text, i) => ({id: id+'-'+i, rate, text})))
+  const clips = groups.flatMap(({id, rate, voice, lines}) => lines.map((text, i) => ({id: id+'-'+i, rate, voice, text})))
   fs.writeFileSync(temp+'/manifest.json', JSON.stringify(clips), 'utf8')
   console.log(clips.length + ' clips')
 } else {
   fs.mkdirSync(audio, {recursive:true})
-  const timing = {}
+  const timing = rapOnly ? JSON.parse(fs.readFileSync('src/voice-cues.json', 'utf8')).tracks : {}
+  if (rapOnly) {
+    for (const id of Object.keys(timing)) {
+      if (id.startsWith('rap-full-')) delete timing[id]
+    }
+  }
   for (const group of groups) {
     const segments = group.lines.map((_, i) => extractVoice(fs.readFileSync(`${temp}/${group.id}-${i}.wav`)))
     let cursor = 0
