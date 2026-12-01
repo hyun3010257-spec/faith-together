@@ -18,12 +18,18 @@ export const balanceQuestions = [
 ] as const
 
 export type BalanceChoice = 'a' | 'b'
-export type BalanceRound = { id: string; questionId: string; used: Record<string, true>; open: boolean }
+export type BalanceRound = {
+  id: string; questionId: string; used: Record<string, true>; open: boolean
+  voters?: Record<string, true>; previousId?: string
+}
 export const findBalanceQuestion = (id?: string) => balanceQuestions.find(question => question.id === id)
 
-export function nextBalanceRound(previous: BalanceRound | undefined, id: string, seed: number): BalanceRound {
+export function nextBalanceRound(previous: BalanceRound | undefined, id: string, seed: number, voters: Record<string, true>): BalanceRound {
   const remaining = balanceQuestions.filter(question => !previous?.used[question.id])
   const candidates = remaining.length ? remaining : balanceQuestions.filter(question => question.id !== previous?.questionId)
   const question = previous ? candidates[Math.floor(seed * candidates.length)] : balanceQuestions[0]
-  return { id, questionId: question.id, used: { ...(remaining.length ? previous?.used : {}), [question.id]: true }, open: true }
+  return {
+    id, questionId: question.id, used: { ...(remaining.length ? previous?.used : {}), [question.id]: true },
+    open: true, voters, ...(previous ? { previousId: previous.id } : {}),
+  }
 }

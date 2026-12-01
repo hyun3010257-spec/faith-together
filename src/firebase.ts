@@ -5,6 +5,7 @@ import { connectDatabaseEmulator, getDatabase, ref, onValue, onChildAdded, onChi
 import type { DatabaseReference } from 'firebase/database'
 import { applyAction, makeRoom, validName, type Action, type Room } from './game'
 import { applyMiniCommand, type MiniCommand } from './mini-game'
+import type { BalanceRound } from './balance-game'
 
 const env = import.meta.env
 const emulator = env.DEV && env.VITE_USE_EMULATORS === 'true'
@@ -79,6 +80,14 @@ export async function changeRoom(code: string, edit: (room: Room) => Room) {
   }, { applyLocally: false })
   if (cause) throw cause
   if (!result.committed || !result.snapshot.exists()) throw new Error('모임 정보를 갱신할 수 없어요.')
+}
+
+export async function changeBalanceRound(code: string, expectedId: string | undefined, next: BalanceRound) {
+  const target = node(`rooms/${code}/balance`)
+  // Prime the cache for clients whose first action in this room is starting a round.
+  await get(target)
+  await runTransaction(target, current => (current?.id ?? undefined) === expectedId ? next : undefined,
+    { applyLocally: false })
 }
 
 export async function submitAction(code: string, uid: string, action: Action) {

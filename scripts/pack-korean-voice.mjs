@@ -7,10 +7,9 @@ const audio = 'public/voices'
 const outputRate = 16000
 fs.mkdirSync(temp, {recursive: true})
 const groups = [
-  ...performances.map(({id, act, song}) => ({
-    id, rate: act === 'yechan' ? 3 : 1,
-    lines: act === 'yechan' ? [...song.rap, ...song.chorus] : act === 'dj'
-      ? [`DJ 온비트! ${song.title}!`, ...song.chorus.slice(1), ...song.chorus] : [...song.chorus, ...song.chorus],
+  ...performances.filter(({act}) => act !== 'dancer').map(({voiceId, act, song}) => ({
+    id: voiceId, rate: act === 'yechan' ? 3 : 1,
+    lines: act === 'yechan' ? song.rap : [`DJ 온비트! ${song.title}!`, ...song.chorus.slice(1), ...song.chorus],
   })),
   ...jokes.map(({id, question, answer}) => ({id, rate: 0, lines: [question, answer]})),
 ]

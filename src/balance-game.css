@@ -3,8 +3,10 @@
 .balance-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:12px 0; }
 .balance-option { border-radius:14px; padding:9px; display:grid; align-content:start; gap:7px; background:#ecf3df; color:#28482b; }
 .balance-option.choice-b { background:#e1f0fa; color:#254b70; }
-.balance-option button { white-space:normal; overflow-wrap:anywhere; min-height:52px; background:#ffffffb0; color:inherit; }
-.balance-option button[aria-pressed="true"] { outline:2px solid currentColor; opacity:1; }
+button.balance-option { place-content:center; white-space:normal; overflow-wrap:anywhere; min-height:112px; font-size:clamp(1rem,4vw,1.25rem); font-weight:800; border:2px solid #a9c49c; text-align:center; }
+button.balance-option.choice-b { border-color:#a2c6e3; }
+button.balance-option:not(:disabled):hover { box-shadow:inset 0 0 0 1px currentColor; }
+button.balance-option[aria-pressed="true"] { outline:2px solid currentColor; outline-offset:2px; opacity:1; }
 .balance-option progress { width:100%; accent-color:#50815e; }
 .balance-option.choice-b progress { accent-color:#557fb0; }
 .balance-option .muted { color:inherit; font-size:.8rem; }

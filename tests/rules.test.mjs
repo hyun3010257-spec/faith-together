@@ -82,13 +82,17 @@ test('rules enforce room isolation, host ownership, turn requests, credit limits
   await assertSucceeds(set(path('host', `${action}/second`), null))
   const balanceId = '00000000-0000-4000-8000-000000000220'
   const votePath = `balanceVotes/${code}/${balanceId}`
-  await assertSucceeds(set(path('host', `${room}/balance`), { id: balanceId, questionId: 'mountain-sea', used: { 'mountain-sea': true }, open: true }))
+  const balance = { id: balanceId, questionId: 'mountain-sea', used: { 'mountain-sea': true }, open: true, voters: { host: true, guest: true } }
+  await assertFails(set(path('outside', `${room}/balance`), { ...balance, voters: { outside: true } }))
+  await assertSucceeds(set(path('guest', `${room}/balance`), balance))
+  await assertFails(set(path('second', `${room}/balance`), { ...balance, id: '00000000-0000-4000-8000-000000000221', voters: { second: true } }))
   await assertFails(set(path('outside', `${votePath}/outside`), 'a'))
   await assertFails(get(path('outside', votePath)))
   await assertFails(set(path('guest', `${votePath}/second`), 'a'))
   await assertFails(set(path('guest', `${votePath}/guest`), 'invalid'))
   await assertSucceeds(set(path('guest', `${votePath}/guest`), 'a'))
   await assertFails(set(path('guest', `${votePath}/guest`), 'b'))
+  await assertFails(set(path('second', `${votePath}/second`), 'b'))
   await assertSucceeds(get(path('second', votePath)))
   await assertSucceeds(set(path('host', `${room}/balance/open`), false))
   await assertFails(set(path('second', `${votePath}/second`), 'b'))

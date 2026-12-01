@@ -12,7 +12,7 @@ import { boardById, topics, type Topic } from './sharing-board'
 import { Opening, QuestionCard, playChime, useClock } from './ui'
 import { Admin, TimerDisplay } from './Admin'
 import { advance, applyAction, bank, boardOptions, cards, eligible, reactions, resetRound, speakerPool, type Action, type Card, type Member, type Room } from './game'
-import { changeRoom, hostInbox, identify, node, remove, serverTimestamp, set, submitAction, trackPresence, watch } from './firebase'
+import { changeBalanceRound, changeRoom, hostInbox, identify, node, remove, serverTimestamp, set, submitAction, trackPresence, watch } from './firebase'
 
 export type Session = { code: string; uid: string; requested?: boolean }
 type Presence = Record<string, Record<string, number>>
@@ -26,7 +26,10 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   const [miniPending, setMiniPending] = useState(false)
   const [dismissedMini, setDismissedMini] = useState<string>()
   const [dismissedQuestion, setDismissedQuestion] = useState<string>()
-  const [balanceVisible, setBalanceVisible] = useState(false)
+  const balanceDismissalKey = `faith.balance.dismissed.${code}`
+  const [dismissedBalance, setDismissedBalance] = useState(() => sessionStorage.getItem(balanceDismissalKey))
+  const [balancePending, setBalancePending] = useState(false)
+  const startingBalance = useRef(false)
   const [room, setRoom] = useState<Room>()
   const [admitted, setAdmitted] = useState(false)
   const [membership, setMembership] = useState<Member | null>()
@@ -161,6 +164,8 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   if (!room) return <section className="panel narrow"><h1>모임방 연결 중</h1><p className="muted" role="status">진행자 화면이 연결되어 있으면 입장이 완료돼요.</p><button className="secondary" onClick={leave}>홈으로</button></section>
 
   const { game, members, settings, mini } = room
+  const balance = room.balance
+  const balanceVisible = !!balance?.open && !!balance.voters && balance.id !== dismissedBalance && game.status !== 'ended'
   const miniActive = miniBusy(mini, now)
   const miniBlocked = !!(game.question || game.event || game.paused || game.reflectionUntil || game.awaiting != null)
   const roster = Object.entries(members).sort(([, a], [, b]) => a.joinedAt - b.joinedAt)
@@ -208,16 +213,35 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       return { ...latest, game: { ...game, reflectionUntil: game.reflectionUntil ? undefined : at + 60000, rev: game.rev + 1 } }
     })
   }
-  function changeBalance(finish = false) {
-    if (!host || !available) return
-    const id = crypto.randomUUID()
-    const seed = Math.random()
-    const shown = room?.balance
-    void edit(latest => {
-      if (latest.game.status === 'ended' || latest.balance?.id !== shown?.id) return latest
-      if (finish) return latest.balance ? { ...latest, balance: { ...latest.balance, open: false } } : latest
-      return { ...latest, balance: nextBalanceRound(latest.balance, id, seed) }
-    })
+  async function startBalance() {
+    if (!connected || startingBalance.current || game.status === 'ended') return
+    startingBalance.current = true
+    setBalancePending(true)
+    setError('')
+    try {
+      const voters: Record<string, true> = { [uid]: true }
+      for (const id of Object.keys(presence)) {
+        if (members[id]) voters[id] = true
+      }
+      const next = nextBalanceRound(balance, crypto.randomUUID(), Math.random(), voters)
+      await changeBalanceRound(code, balance?.id, next)
+    } catch (problem) {
+      report(problem)
+    } finally {
+      startingBalance.current = false
+      setBalancePending(false)
+    }
+  }
+  function openBalance() {
+    if (balance?.open && balance.voters) {
+      sessionStorage.removeItem(balanceDismissalKey)
+      setDismissedBalance(null)
+    } else void startBalance()
+  }
+  function dismissBalance() {
+    if (!balance) return
+    sessionStorage.setItem(balanceDismissalKey, balance.id)
+    setDismissedBalance(balance.id)
   }
   function respond(kind: number) {
     if (localNow - lastReaction < 2000) return
@@ -232,11 +256,11 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
     <header className="section-head room-heading">
       <div><p className="kicker"><span className={connected ? 'status-dot online' : 'status-dot'} />{connected ? '실시간 모임' : '연결 복구 중'}</p><h1>{room.name}{!room.partnerUnlocked && game.status !== 'ended' && <button type="button" className="egg-room-gold" aria-label="작은 빛" onClick={discoverPartner}><Sparkles size={16}/></button>}</h1></div>
       <div className="button-row">{game.status !== 'ended' && <><MiniToggle open={miniVisible || miniActive || (!!mini && mini.id !== dismissedMini)} onClick={() => {if (mini) setDismissedMini(mini.id); setMiniVisible(!miniVisible)}} />
-        <button type="button" className="secondary" onClick={() => setBalanceVisible(true)}><Waves size={17}/> 밸런스 게임</button></>}<span className="badge"><Users size={15} /> {roster.length}명</span>
+        <button type="button" className="secondary" disabled={!connected || balancePending} onClick={openBalance}><Waves size={17}/> 밸런스 게임</button></>}<span className="badge"><Users size={15} /> {roster.length}명</span>
         <button className="secondary" onClick={leave}><DoorOpen size={17} /> 홈</button></div>
     </header>
-    {balanceVisible && game.status !== 'ended' && <BalanceDialog code={code} uid={uid} round={room.balance} members={members} online={connected}
-      host={host} hostDisabled={!available} next={() => changeBalance()} finish={() => changeBalance(true)} close={() => setBalanceVisible(false)}/>}
+    {balanceVisible && balance && <BalanceDialog code={code} uid={uid} round={balance} members={members} online={connected}
+      nextDisabled={balancePending} next={() => void startBalance()} close={dismissBalance}/>}
     {!connected || (!host && !hostOnline) ? <p className="notice" role="status"><WifiOff size={17} />{!connected ? '인터넷 연결이 복구되면 화면이 갱신돼요.' : '진행자가 다시 연결되면 차례를 이어갈 수 있어요.'}</p> : null}
     {error && <p className="notice" role="alert">{error}</p>}
     {partnerNotice && <p className="notice card-partner egg-unlock-notice" role="status">숨겨진 일곱 번째 카드가 발견되었습니다!</p>}
@@ -301,7 +325,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       {game.question && !selectedCell && <QuestionCard question={game.question}/>}
       {phase === 'revealed' && selectedCell && !showQuestion && <button className="secondary" onClick={() => setDismissedQuestion(undefined)}>이번 질문 다시 보기</button>}
       {showQuestion && selectedCell && <TurnDialog key={selectedCell.question.id} cell={selectedCell} text={game.question?.text}
-        openBalance={() => setBalanceVisible(true)}
+        openBalance={connected && !balancePending ? openBalance : undefined}
         dismiss={() => setDismissedQuestion(selectedCell.question.id)} candidates={candidates.map(id => members[id].name)} progress={progress}
         winners={invited.map(id => members[id]?.name || '연결이 끊긴 참여자')}
         onSpin={isMine ? () => act('spin') : undefined}

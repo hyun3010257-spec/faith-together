@@ -162,12 +162,12 @@ test('balance rounds start with mountains and sea and use every question before 
   let round: BalanceRound | undefined
   const questions = new Set()
   for (let i = 0; i < balanceQuestions.length; i++) {
-    round = nextBalanceRound(round, String(i), .48)
+    round = nextBalanceRound(round, String(i), .48, { 'player-1': true })
     if (!i) assert.equal(round.questionId, 'mountain-sea')
     questions.add(round.questionId)
   }
   assert.equal(questions.size, balanceQuestions.length)
-  assert.notEqual(nextBalanceRound(round, 'again', .48).questionId, round?.questionId)
+  assert.notEqual(nextBalanceRound(round, 'again', .48, { 'player-1': true }).questionId, round?.questionId)
 })
 
 

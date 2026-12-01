@@ -47,7 +47,8 @@ function vocal(context: AudioContext, text: string, pitch: number, length: numbe
 }
 
 export function playStageMusic(context: AudioContext, performance: Performance, delay = 0) {
-  const { song, act, bpm } = performance
+  const { song, bpm } = performance
+  const act = performance.act === 'dancer' ? 'yechan' : performance.act
   const beat = 60 / bpm
   const start = context.currentTime + delay
   const mix = context.createGain()
@@ -106,7 +107,6 @@ export function playStageMusic(context: AudioContext, performance: Performance, 
     const third = chord === 2 || chord === 9 ? 3 : 4
     const chordNotes = [root, root + third, root + 7]
     const kicks = kickPatterns[song.groove]
-    const dance = act === 'dancer'
     const mixDrop = act === 'dj' && accent
     for (const offset of mixDrop ? [...new Set([0, 4, 8, 12, ...kicks])] : kicks) {
       tone('sine', 47, at + offset * beat / 4, .18, mixDrop ? .42 : .33, 29)
@@ -126,23 +126,21 @@ export function playStageMusic(context: AudioContext, performance: Performance, 
       tone(mixDrop ? 'triangle' : 'sine', root - 12 + (i === 2 ? 7 : i === 3 && song.groove === 'funk' ? 12 : 0), at + beat * step, beat * .56, .24)
     }
     for (const note of chordNotes) {
-      tone('triangle', note + 12, at, beat * 3.85, dance ? .047 : .035)
-      if (mixDrop || dance) tone('triangle', note + 24, at + beat * 2.5, beat * .8, .037)
+      tone('triangle', note + 12, at, beat * 3.85, .035)
+      if (mixDrop) tone('triangle', note + 24, at + beat * 2.5, beat * .8, .037)
     }
     for (let i = 0; i < 8; i++) {
       if (act === 'yechan' && !accent && i % 2) continue
       tone(i % 2 ? 'sine' : 'triangle', chordNotes[i % 3] + (i % 3 === 0 ? 24 : 12), at + i * beat / 2, beat * .32, .042)
     }
+    if (act !== 'dj' || (!accent && bar % 2 !== 0)) continue
     const letters = [...song.chorus[bar % 4].replace(/\s/g, '')]
-    const hasChorus = dance || accent || (act === 'dj' && bar % 2 === 0)
-    if (!hasChorus) continue
     const duration = 4 * beat / letters.length
     for (const [i, letter] of letters.entries()) {
       const note = song.root + song.melody[(i + bar) % song.melody.length]
       const time = at + i * duration
-      tone(act === 'dj' ? 'triangle' : 'sine', note + (mixDrop ? 12 : 0), time, duration * .92, mixDrop ? .095 : .068)
-      if (act !== 'dj' || i % (mixDrop ? 2 : 3) === 0) singing(letter, note, time, duration * .88, dance ? .19 : .13)
-      if (dance && accent && i % 2 === 0) singing(letter, note - 12, time, duration * .76, .052)
+      tone('triangle', note + (mixDrop ? 12 : 0), time, duration * .92, mixDrop ? .095 : .068)
+      if (i % (mixDrop ? 2 : 3) === 0) singing(letter, note, time, duration * .88, .13)
     }
   }
   return () => {
