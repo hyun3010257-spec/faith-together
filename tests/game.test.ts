@@ -107,15 +107,24 @@ test('a room shares one board roll and accepts at most two distinct invitations 
   assert.equal(third.game.current, '')
 })
 
-test('speakers are drawn from connected members, never duplicated in one turn and stop at the limit', () => {
+test('speakers exclude the roller and offline members, never repeat, and support replacing a legacy self-pick', () => {
   const starting = resetRound(room(), 0)
   const roll = applyAction(starting, 'host', { type: 'roll', rev: starting.game.rev }, 0)
-  const draw = (state: Room) => applyAction(state, 'host', { type: 'spin', rev: state.game.rev }, 0, ['two', 'one'])
+  const draw = (state: Room, present = ['host', 'two', 'one']) =>
+    applyAction(state, 'host', { type: 'spin', rev: state.game.rev }, 0, present)
+  assert.throws(() => draw(roll, ['host']), /룰렛에 넣을 참여자가 없어요/)
   const first = draw(roll)
   const second = draw(first)
   assert.deepEqual(second.game.invited, ['two', 'one'])
   assert.throws(() => draw(second))
   assert.throws(() => applyAction(roll, 'one', { type: 'spin', rev: roll.game.rev }, 0))
+  const legacy = { ...roll, game: { ...roll.game, invited: ['host', 'one'] } }
+  const nominate = (next: string, present: string[]) =>
+    applyAction(legacy, 'host', { type: 'invite', rev: legacy.game.rev, next }, 0, present)
+  assert.throws(() => draw(legacy), /직접 지목/)
+  assert.throws(() => nominate('host', ['host', 'one', 'two']))
+  assert.throws(() => nominate('two', ['host', 'one']))
+  assert.deepEqual(nominate('two', ['host', 'one', 'two']).game.invited, ['one', 'two'])
 })
 
 test('a board roll locks the turn until the shared reveal time and exhausts all 36 distinct cells', () => {

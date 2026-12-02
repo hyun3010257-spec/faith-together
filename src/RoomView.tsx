@@ -12,7 +12,7 @@ import { WeeklyPractice } from './WeeklyPractice'
 import { boardById, topics, type Topic } from './sharing-board'
 import { Opening, QuestionCard, playChime, useClock } from './ui'
 import { Admin, TimerDisplay } from './Admin'
-import { advance, applyAction, bank, boardOptions, cards, eligible, reactions, resetRound, speakerPool, type Action, type Card, type Member, type Room } from './game'
+import { advance, applyAction, bank, boardOptions, cards, eligible, invitedSpeakers, reactions, resetRound, speakerCandidates, speakerPool, type Action, type Card, type Member, type Room } from './game'
 import { changeBalanceRound, changeRoom, hostInbox, identify, node, remove, serverTimestamp, set, submitAction, trackPresence, watch } from './firebase'
 
 export type Session = { code: string; uid: string; requested?: boolean }
@@ -184,8 +184,12 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   const selectedCell = game.question && boardById.get(game.question.id)
   const boardRemaining = boardOptions(room).length
   const replacements = selectedCell ? boardOptions(room, selectedCell.card).length : game.question ? eligible(room, game.question.card).length : 0
-  const invited = game.invited || []
-  const candidates = speakerPool(game, roster.filter(([id]) => presence[id]).map(([id]) => id), Object.keys(queue))
+  const invited = invitedSpeakers(game)
+  const selfSelected = !!game.invited?.includes(game.current)
+  const onlineIds = roster.filter(([id]) => presence[id]).map(([id]) => id)
+  const willing = Object.keys(queue)
+  const candidates = speakerPool(game, onlineIds, willing)
+  const nominees = isMine ? speakerCandidates(game, onlineIds, willing).map(id => ({ id, name: members[id].name })) : []
   const progress = `나눔 완료 ${roster.filter(([id]) => game.spoken?.[id]).length} / ${roster.length}명`
   const showQuestion = !balanceVisible && phase === 'revealed' && !!selectedCell && (isMine || dismissedQuestion !== selectedCell.question.id)
   const actionDisabled = phase !== 'revealed' || !available || pending || !canAct
@@ -333,7 +337,10 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
         dismiss={isMine ? undefined : () => setDismissedQuestion(selectedCell.question.id)} candidates={candidates.map(id => members[id].name)} progress={progress}
         winners={invited.map(id => members[id]?.name || '연결이 끊긴 참여자')}
         onSpin={isMine ? () => act('spin') : undefined}
-        spinDisabled={actionDisabled || candidates.length === 0}>
+        spinDisabled={actionDisabled}
+        needsNomination={isMine && selfSelected}
+        nominees={nominees}
+        onNominate={isMine ? id => act('invite', undefined, id) : undefined}>
         {rejoin}
         {canAct && isMine && <div className="button-row board-turn-buttons">
           <button className="secondary" disabled={actionDisabled || !game.remaining || !replacements} onClick={() => act('replace')}>질문 바꾸기</button>

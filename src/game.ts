@@ -130,7 +130,7 @@ export function advance(room: Room, completed: boolean, seed: number, preferred?
   let spoken = old.spoken
   let skipped = old.skipped
   if (old.question && boardById.has(old.question.id)) {
-    const speakers = old.invited?.length ? old.invited : [old.current]
+    const speakers = old.invited?.length ? invitedSpeakers(old) : [old.current]
     spoken = { ...spoken }
     skipped = { ...skipped }
     for (const id of speakers.filter(id => room.members[id])) {
@@ -149,8 +149,14 @@ export function advance(room: Room, completed: boolean, seed: number, preferred?
     round: old.round + Number(newRound), remaining: room.settings.passes, shared } }
 }
 
+export const invitedSpeakers = (game: Game) => (game.invited || []).filter(id => id !== game.current)
+
+export function speakerCandidates(game: Game, present: readonly string[], willing: readonly string[]) {
+  return present.filter(id => id !== game.current && !game.invited?.includes(id) && (!game.skipped?.[id] || willing.includes(id)))
+}
+
 export function speakerPool(game: Game, present: readonly string[], willing: readonly string[]) {
-  const available = present.filter(id => !game.invited?.includes(id) && (!game.skipped?.[id] || willing.includes(id)))
+  const available = speakerCandidates(game, present, willing)
   const fresh = available.filter(id => !game.spoken?.[id])
   return fresh.length ? fresh : available
 }
@@ -164,17 +170,19 @@ export function applyAction(room: Room, actor: string, action: Action, seed: num
       game.status !== 'playing' || game.reflectionUntil || miniBusy(room.mini) || game.paused || (game.event && !openPick) || game.awaiting != null) throw new Error('현재 화면에서 실행할 수 없는 요청이에요.')
   if (action.type === 'spin') {
     const cell = game.question && boardById.get(game.question.id)
-    const chosen = game.invited || []
+    const chosen = invitedSpeakers(game)
     if (!cell || chosen.length >= speakerCount(cell)) throw new Error('이번 질문의 룰렛 추첨이 끝났어요.')
+    if (game.invited?.includes(actor)) throw new Error('다른 참여자를 직접 지목해 주세요.')
     const winner = choose(speakerPool(game, (present || Object.keys(room.members)).filter(id => room.members[id]), willing), seed)
     if (!winner) throw new Error('룰렛에 넣을 참여자가 없어요.')
     return { ...room, game: { ...game, rev: game.rev + 1, invited: [...chosen, winner] } }
   }
   if (action.type === 'invite') {
     const cell = game.question && boardById.get(game.question.id)
-    const invited = game.invited || []
+    const invited = invitedSpeakers(game)
     const target = action.next
-    if (!cell || !target || target === actor || !room.members[target] || invited.includes(target) || invited.length >= cell.invites) {
+    if (!cell || !target || invited.length >= speakerCount(cell) ||
+        !speakerCandidates(game, (present || Object.keys(room.members)).filter(id => room.members[id]), willing).includes(target)) {
       throw new Error('이 차례에는 이 참여자를 더 초대할 수 없어요.')
     }
     return { ...room, game: { ...game, rev: game.rev + 1, invited: [...invited, target] } }

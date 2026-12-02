@@ -133,7 +133,7 @@ export function hostInbox(code: string, host: string, report: (error: unknown) =
   }))
   const stopActions = inbox<Action>(`actions/${code}`, async (uid, action) => {
     const seed = Math.random()
-    const [present, willing] = action.type === 'spin'
+    const [present, willing] = action.type === 'spin' || action.type === 'invite'
       ? await Promise.all([get(node(`presence/${code}`)), get(node(`queue/${code}`))]).then(
           ([online, queued]) => [Object.keys(online.val() || {}), Object.keys(queued.val() || {})] as const)
       : []
