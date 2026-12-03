@@ -32,7 +32,7 @@ export type Settings = {
 export type Game = {
   rev: number; status: 'lobby' | 'playing' | 'ended'; paused: boolean;
   current: string; order?: string[]; planned?: string[]; plannedOrder?: string[]; plannedDone?: Record<string, 'done' | 'pass'>; round: number; remaining: number; shared: number;
-  roll?: BoardRoll; invited?: string[]; spoken?: Record<string, true>; skipped?: Record<string, true>; reflectionUntil?: number;
+  roll?: BoardRoll; invited?: string[]; nominated?: Record<string, true>; spoken?: Record<string, true>; skipped?: Record<string, true>; reflectionUntil?: number;
   question?: Question; event?: Question; awaiting?: boolean | null; used?: Record<string, true>; usedCards?: Partial<Record<Card, true>>;
 }
 export type Timer = { kind: TimerType; end: number; left: number; resume?: boolean }
@@ -95,7 +95,7 @@ export function resetRound(room: Room, seed: number, preferred?: string): Room {
   const manual = room.settings.mode === 'host' || room.settings.mode === 'player'
   const planned = (room.game.planned || []).filter(id => room.members[id])
   const current = planned[0] || (room.settings.mode === 'open' ? '' : manual && preferred && order.includes(preferred) ? preferred : order[0])
-  const { question: _question, roll: _roll, event: _event, invited: _invited, awaiting: _awaiting, ...game } = room.game
+  const { question: _question, roll: _roll, event: _event, invited: _invited, nominated: _nominated, awaiting: _awaiting, ...game } = room.game
   return { ...room, timer: undefined, game: { ...game, status: 'playing', paused: false, rev: game.rev + 1,
     round: game.round + 1, current, planned: planned.slice(1), order: order.filter(id => id !== current), remaining: room.settings.passes } }
 }
@@ -125,7 +125,7 @@ export function advance(room: Room, completed: boolean, seed: number, preferred?
   const planned = (old.planned || []).filter(id => room.members[id])
   if (!overrideOrder && planned.length) current = planned[0]
   else if (room.settings.mode === 'open' && !overrideOrder) current = ''
-  const { question: _question, roll: _roll, event: _event, invited: _invited, awaiting: _awaiting, ...game } = old
+  const { question: _question, roll: _roll, event: _event, invited: _invited, nominated: _nominated, awaiting: _awaiting, ...game } = old
   const shared = old.shared + Number(completed)
   let spoken = old.spoken
   let skipped = old.skipped
@@ -185,7 +185,8 @@ export function applyAction(room: Room, actor: string, action: Action, seed: num
         !speakerCandidates(game, (present || Object.keys(room.members)).filter(id => room.members[id]), willing).includes(target)) {
       throw new Error('이 차례에는 이 참여자를 더 초대할 수 없어요.')
     }
-    return { ...room, game: { ...game, rev: game.rev + 1, invited: [...invited, target] } }
+    return { ...room, game: { ...game, rev: game.rev + 1, invited: [...invited, target],
+      nominated: { ...game.nominated, [target]: true } } }
   }
   if (action.type === 'pass' || action.type === 'done') {
     if (action.type === 'done' && !game.question) throw new Error('먼저 질문 카드를 선택해 주세요.')
@@ -210,7 +211,7 @@ export function applyAction(room: Room, actor: string, action: Action, seed: num
 }
 
 export function reveal(room: Room, question: Question, remaining = room.game.remaining): Room {
-  return { ...room, timer: undefined, game: { ...room.game, rev: room.game.rev + 1, current: room.game.current || room.host, remaining, question, roll: undefined, invited: undefined,
+  return { ...room, timer: undefined, game: { ...room.game, rev: room.game.rev + 1, current: room.game.current || room.host, remaining, question, roll: undefined, invited: undefined, nominated: undefined,
     used: { ...room.game.used, [question.id]: true },
     usedCards: { ...room.game.usedCards, [question.card]: true } } }
 }

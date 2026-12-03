@@ -110,11 +110,11 @@ export function BoardQuestion({ cell, text }: { cell: BoardCell; text: string })
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function TurnDialog({ cell, text, dismiss, candidates, winners, onSpin, spinDisabled, needsNomination, nominees, onNominate, progress, openBalance, children }: {
+export function TurnDialog({ cell, text, dismiss, candidates, winners, onSpin, spinDisabled, needsNomination, nominees, onNominate, progress, openBalance, nominationNotice, children }: {
   cell: BoardCell; text?: string; dismiss?: () => void; candidates: string[]; winners: string[]
   onSpin?: () => void; spinDisabled?: boolean; needsNomination?: boolean
   nominees: { id: string; name: string }[]; onNominate?: (id: string) => void
-  progress?: string; openBalance?: () => void; children?: ReactNode
+  progress?: string; openBalance?: () => void; nominationNotice?: ReactNode; children?: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [beat, setBeat] = useState(0)
@@ -147,6 +147,7 @@ export function TurnDialog({ cell, text, dismiss, candidates, winners, onSpin, s
       {openBalance && <button type="button" className="secondary" onClick={openBalance}>밸런스 게임 열기</button>}
       {dismiss && <button type="button" className="secondary" onClick={dismiss}>판 보기</button>}
     </div></div>
+    {nominationNotice}
     <div className="card-position" role="img" aria-label={`세로 주사위 ${cell.row}, 가로 주사위 ${cell.column}`}>
       <div className="coordinate-map" aria-hidden="true">{boardCells.map(c => <i key={c.question.id} className={c === cell ? 'map-selected' : c.row === cell.row || c.column === cell.column ? 'map-line' : ''}/>)}</div>
       <strong>세로 {cell.row} · 가로 {cell.column}　[{cell.row}, {cell.column}]</strong>

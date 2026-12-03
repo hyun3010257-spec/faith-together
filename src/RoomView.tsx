@@ -185,6 +185,12 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   const boardRemaining = boardOptions(room).length
   const replacements = selectedCell ? boardOptions(room, selectedCell.card).length : game.question ? eligible(room, game.question.card).length : 0
   const invited = invitedSpeakers(game)
+  const nominated = selectedCell ? invited.filter(id => game.nominated?.[id] && members[id]) : []
+  const nominationNotice = <div className="board-nominations" role="status" aria-live="polite">
+    {nominated.map(id => <p className="notice" key={id}><strong>{members[id].name} 님이 답할 사람으로 지목됐어요.</strong>
+      {id === uid && <span>준비되면 편하게 나눠 주세요.</span>}
+    </p>)}
+  </div>
   const selfSelected = !!game.invited?.includes(game.current)
   const onlineIds = roster.filter(([id]) => presence[id]).map(([id]) => id)
   const willing = Object.keys(queue)
@@ -265,7 +271,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
         <button className="secondary" onClick={leave}><DoorOpen size={17} /> 홈</button></div>
     </header>
     {balanceVisible && balance && <BalanceDialog code={code} uid={uid} round={balance} members={members} online={connected}
-      nextDisabled={balancePending} next={() => void startBalance()} close={dismissBalance}/>}
+      nextDisabled={balancePending} next={() => void startBalance()} close={dismissBalance} nominationNotice={nominationNotice}/>}
     {!connected || (!host && !hostOnline) ? <p className="notice" role="status"><WifiOff size={17} />{!connected ? '인터넷 연결이 복구되면 화면이 갱신돼요.' : '진행자가 다시 연결되면 차례를 이어갈 수 있어요.'}</p> : null}
     {error && <p className="notice" role="alert">{error}</p>}
     {partnerNotice && <p className="notice card-partner egg-unlock-notice" role="status">숨겨진 일곱 번째 카드가 발견되었습니다!</p>}
@@ -313,6 +319,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       {game.paused && <p className="notice" role="status">진행자가 모임을 잠시 멈췄어요.</p>}
       <SharingBoard phase={phase} roll={game.roll} time={now} selected={selectedCell || undefined} used={game.used} remaining={boardRemaining}
         onRoll={() => act('roll')} disabled={actionDisabled || !!game.question || miniActive} />
+      {!showQuestion && !balanceVisible && <div className="board-nominations-floating">{nominationNotice}</div>}
       <div className="button-row spaced"><strong>{progress}</strong>{!showQuestion && rejoin}
         {host && !game.reflectionUntil && <button type="button" className="secondary"
           disabled={!available || miniActive || !!game.question || !!game.event || game.awaiting != null} onClick={toggleReflection}>마무리</button>}
@@ -333,6 +340,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       {game.question && !selectedCell && <QuestionCard question={game.question}/>}
       {phase === 'revealed' && selectedCell && !showQuestion && <button className="secondary" onClick={() => setDismissedQuestion(undefined)}>이번 질문 다시 보기</button>}
       {showQuestion && selectedCell && <TurnDialog key={selectedCell.question.id} cell={selectedCell} text={game.question?.text}
+        nominationNotice={nominationNotice}
         openBalance={connected && !balancePending ? openBalance : undefined}
         dismiss={isMine ? undefined : () => setDismissedQuestion(selectedCell.question.id)} candidates={candidates.map(id => members[id].name)} progress={progress}
         winners={invited.map(id => members[id]?.name || '연결이 끊긴 참여자')}

@@ -244,8 +244,15 @@ try {
   assert.ok(!winnerLabels[0].includes('진행자'))
   const nominee = host.getByLabel('답할 사람 직접 고르기')
   assert.equal(await nominee.getByRole('option', { name: '진행자', exact: true }).count(), 0)
-  await nominee.selectOption({ label: winnerLabels[0].includes('하늘') ? '바다' : '하늘' })
+  const nomineeName = winnerLabels[0].includes('하늘') ? '바다' : '하늘'
+  await nominee.selectOption({ label: nomineeName })
+  await button(other, '판 보기').click()
   await button(host, '지목하기').click()
+  for (const page of [host, guest, other]) {
+    await visible(page.getByText(`${nomineeName} 님이 답할 사람으로 지목됐어요.`, { exact: true }))
+  }
+  await visible((nomineeName === '하늘' ? guest : other).getByText('준비되면 편하게 나눠 주세요.', { exact: true }))
+  await button(other, '이번 질문 다시 보기').click()
   await guest.waitForFunction(() => document.querySelector('.board-winner')?.textContent?.includes(' · '))
   const passNames = await guest.locator('.board-winner').textContent()
   assert.ok(await button(host, '이름 룰렛 돌리기').isDisabled())

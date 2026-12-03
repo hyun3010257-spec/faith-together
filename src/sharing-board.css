@@ -92,6 +92,12 @@
 .board-wheel strong { animation: board-name-tick .19s ease-out; }
 @keyframes board-name-tick { from { transform: translateX(13px); opacity: .6; } }
 .board-turn-buttons, .board-dialog > .button-row { margin-top: 12px; }
+.board-nominations .notice { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.board-nominations-floating {
+  position: fixed; z-index: 5; inset: auto 16px max(12px, env(safe-area-inset-bottom));
+  width: min(calc(100% - 32px), 440px); margin-inline: auto; pointer-events: none;
+}
+.board-nominations-floating .notice { box-shadow: var(--shadow); }
 .weekly-practice { margin-block: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--soft); }
 .weekly-practice h3 { margin: 0 0 6px; }
 .weekly-practice p { margin: 4px 0 10px; overflow-wrap: anywhere; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, Waves } from 'lucide-react'
 import { findBalanceQuestion, type BalanceChoice, type BalanceRound } from './balance-game'
 import { node, set, watch } from './firebase'
@@ -58,9 +58,9 @@ function RoundVotes({ code, uid, round, members, online, nextDisabled, next }: {
   </>
 }
 
-export function BalanceDialog({ code, uid, round, members, online, nextDisabled, next, close }: {
+export function BalanceDialog({ code, uid, round, members, online, nextDisabled, next, close, nominationNotice }: {
   code: string; uid: string; round: BalanceRound; members: Record<string, Member>; online: boolean
-  nextDisabled: boolean; next: () => void; close: () => void
+  nextDisabled: boolean; next: () => void; close: () => void; nominationNotice?: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -76,6 +76,7 @@ export function BalanceDialog({ code, uid, round, members, online, nextDisabled,
       <h2 id="balance-title"><Waves size={22} aria-hidden="true"/> 밸런스 게임</h2>
       <button type="button" className="secondary" onClick={close}>나눔판으로 돌아가기</button>
     </div>
+    {nominationNotice}
     <RoundVotes key={round.id} code={code} uid={uid} round={round} members={members} online={online}
       nextDisabled={nextDisabled} next={next}/>
   </dialog>
