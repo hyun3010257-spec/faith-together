@@ -50,7 +50,7 @@ export function useMascotCue() {
 }
 
 type JokeData = (typeof jokes)[number]
-function Joke({ value, audio, onDone }: { value: JokeData; audio?: AudioContext; onDone?: () => void }) {
+function Joke({ value, audio, onDone, interrupted = false }: { value: JokeData; audio?: AudioContext; onDone?: () => void; interrupted?: boolean }) {
   const [answer, setAnswer] = useState(false)
   const revealed = useRef(false)
   const timer = useRef<number>(undefined)
@@ -58,9 +58,10 @@ function Joke({ value, audio, onDone }: { value: JokeData; audio?: AudioContext;
   const voice = useRef<AudioBufferSourceNode>(undefined)
   const stopBeat = useRef<() => void>(undefined)
   const mounted = useRef(false)
+  const silenced = useRef(false)
 
   function speak(context: AudioContext, part: number) {
-    if (!clip.current) return
+    if (!clip.current || silenced.current) return
     voice.current?.stop()
     voice.current = startVoice(context, clip.current, value.id, part, context.currentTime)
   }
@@ -109,6 +110,14 @@ function Joke({ value, audio, onDone }: { value: JokeData; audio?: AudioContext;
     const timer = window.setTimeout(onDone, Math.max(value.durationMs - 3000, (voiceDuration(value.id, 1) + .3) * 1000))
     return () => window.clearTimeout(timer)
   }, [answer])
+  useEffect(() => {
+    if (!interrupted) return
+    silenced.current = true
+    voice.current?.stop()
+    voice.current = undefined
+    stopBeat.current?.()
+    reveal()
+  }, [interrupted])
   return <button type="button" className="amen-joke-card" aria-label={answer ? undefined : '정답 공개'} onClick={revealOnTap}>
     <CharacterArt character={value.character} mood={answer ? 'smile' : value.mood} pose={answer ? 'jump' : value.pose} />
     <span aria-live="polite"><strong>{characters[value.character][0]}</strong><span>{value.question}</span>
@@ -192,6 +201,7 @@ export function AmenMascot({ event, token, silent = false, quiet = false }: { ev
 export function JokePanel({ showRapTrack = false }: { showRapTrack?: boolean }) {
   const [joke, setJoke] = useState<JokeData>()
   const [jokeAudio, setJokeAudio] = useState<AudioContext>()
+  const [jokeInterrupted, setJokeInterrupted] = useState(false)
   const [performance, setPerformance] = useState<Performance>()
   const rapAudio = useRef<HTMLAudioElement>(null)
   useEffect(() => {
@@ -202,7 +212,7 @@ export function JokePanel({ showRapTrack = false }: { showRapTrack?: boolean }) 
   const acts = Object.keys(stageActs) as StageAct[]
   function openStage(act: StageAct) {
     rapAudio.current?.pause()
-    setJoke(undefined)
+    setJokeInterrupted(true)
     setPerformance(drawPerformance(act, performance))
   }
   return <>
@@ -212,6 +222,7 @@ export function JokePanel({ showRapTrack = false }: { showRapTrack?: boolean }) 
         <button type="button" className="secondary" onClick={() => {
           rapAudio.current?.pause()
           setPerformance(undefined)
+          setJokeInterrupted(false)
           setJokeAudio(soundContext())
           setJoke(drawJoke())
         }}><Laugh size={17}/> 개그 듣기</button>
@@ -222,14 +233,14 @@ export function JokePanel({ showRapTrack = false }: { showRapTrack?: boolean }) 
           </button>
         })}
       </div>
-      {joke && <Joke key={joke.id} value={joke} audio={jokeAudio} onDone={() => setJoke(undefined)}/>}
+      {joke && <Joke key={joke.id} value={joke} audio={jokeAudio} interrupted={jokeInterrupted}/>}
       {performance && <StageCard key={performance.id} performance={performance} change={setPerformance} close={() => setPerformance(undefined)}/>}
     </section>
     {showRapTrack && <section className="panel room-rap">
       <h2><Mic2 size={20}/> 찬빛 랩 듣기</h2>
       <p>〈{chanbitTrack.title}〉</p>
       <audio ref={rapAudio} controls preload="none" aria-label={`찬빛 랩 ${chanbitTrack.title}`}
-        src={`${import.meta.env.BASE_URL}voices/${chanbitTrack.file}`} onPlay={() => { setJoke(undefined); setPerformance(undefined) }}/>
+        src={`${import.meta.env.BASE_URL}voices/${chanbitTrack.file}`} onPlay={() => { setJokeInterrupted(true); setPerformance(undefined) }}/>
       <details><summary>가사 보기</summary>
         {chanbitTrack.verses.map(verse => <p key={verse}>{verse}</p>)}
         <ChanbitScore/>

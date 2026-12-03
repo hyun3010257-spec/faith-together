@@ -25,10 +25,11 @@ export function QuestionCard({ question }: { question: Question }) {
     {question.special && <p>이야기하고 싶은 분부터 자유롭게 나눠요.</p>}
   </article>
 }
+export const cellVerse = '너희가 첫날부터 이제까지 복음을 위한 일에 참여하고 있기 때문이라'
+export const cellVerseReference = '빌립보서 1장 5절 · 개역개정'
 export function Opening() {
   return <blockquote className="verse"><BookOpen size={19} aria-hidden="true" /><div>
-    <p>“서로 돌아보아 사랑과 선행을 격려하며”</p><cite>히브리서 10장 24절</cite>
-    <p className="verse-note">서로의 믿음을 알아가고, 함께 복음을 향해 나아가는 시간입니다.</p>
+    <strong>2027 셀 주제 말씀</strong><p>“{cellVerse}”</p><cite>{cellVerseReference}</cite>
   </div></blockquote>
 }
 type AudioPreferences = { effects: boolean; music: boolean }

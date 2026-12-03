@@ -25,6 +25,10 @@
               ".write": "auth != null && auth.uid === $uid && data.parent().exists() && newData.isString() && (root.child('rooms').child($code).child('game/status').val() === 'lobby' || root.child('rooms').child($code).child('game/status').val() === 'playing')",
               ".validate": "newData.isString() && newData.val().matches(/^(amen|thanks|grow|gospel|shalom|word)$/)"
             },
+            "photo": {
+              ".write": "auth != null && auth.uid === $uid && data.parent().exists() && (root.child('rooms').child($code).child('game/status').val() === 'lobby' || root.child('rooms').child($code).child('game/status').val() === 'playing')",
+              ".validate": "newData.isString() && newData.val().length <= 12000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/]+=*$/)"
+            },
             "$other": {
               ".validate": false
             }
@@ -128,6 +132,9 @@
           "character": {
             ".validate": "newData.isString() && newData.val().matches(/^(amen|thanks|grow|gospel|shalom|word)$/)"
           },
+          "photo": {
+            ".validate": "newData.isString() && newData.val().length <= 12000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/]+=*$/)"
+          },
           "$other": {
             ".validate": false
           }
@@ -178,9 +185,12 @@
         ".read": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists()",
         "$uid": {
           ".write": "auth != null && ((root.child('rooms').child($code).child('host').val() === auth.uid && !newData.exists()) || (auth.uid === $uid && root.child('rooms').child($code).child('members').child(auth.uid).exists() && root.child('rooms').child($code).child('game').child('status').val() === 'playing' && newData.exists() && (!data.exists() || data.child('at').val() <= now - 1800)))",
-          ".validate": "newData.hasChildren(['kind','at'])",
+          ".validate": "newData.hasChildren(['kind','at']) && (newData.child('kind').val() === 6) === newData.child('text').exists()",
           "kind": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 6 && newData.val() % 1 === 0"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length <= 80 && newData.val().matches(/^.+$/) && !newData.val().matches(/^ .*|.* $/)"
           },
           "at": {
             ".validate": "newData.isNumber() && newData.val() >= now - 10000 && newData.val() <= now"

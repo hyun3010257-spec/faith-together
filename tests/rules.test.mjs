@@ -75,6 +75,13 @@ test('rules enforce room isolation, host ownership, turn requests, credit limits
   await assertFails(set(path('second', guestCharacter), 'word'))
   await assertFails(set(path('guest', guestCharacter), 'invalid'))
   await assertSucceeds(set(path('guest', guestCharacter), 'grow'))
+  const guestPhoto = `${room}/members/guest/photo`
+  const photo = 'data:image/jpeg;base64,/9j/AA=='
+  await assertFails(set(path('second', guestPhoto), photo))
+  await assertFails(set(path('guest', guestPhoto), 'https://example.org/photo.jpg'))
+  await assertSucceeds(set(path('guest', guestPhoto), photo))
+  await assertFails(get(path('outside', guestPhoto)))
+  await assertSucceeds(set(path('guest', guestPhoto), null))
   await assertFails(set(path('guest', `${room}/game/remaining`), 5))
   await assertFails(set(path('guest', `${room}/weeklyPractice`), '이번 주 함께 기도하기'))
   await assertSucceeds(set(path('host', `${room}/weeklyPractice`), '이번 주 함께 기도하기'))
@@ -91,6 +98,11 @@ test('rules enforce room isolation, host ownership, turn requests, credit limits
   await assertSucceeds(set(path('guest', `${action}/guest`), { type: 'pass', rev: 2 }))
   await assertSucceeds(set(path('guest', `reactions/${code}/guest`), { kind: 2, at: serverTimestamp() }))
   await assertFails(set(path('guest', `reactions/${code}/guest`), { kind: 4, at: serverTimestamp() }))
+  const customReaction = `reactions/${code}/second`
+  await assertFails(set(path('second', customReaction), { kind: 6, at: serverTimestamp() }))
+  await assertFails(set(path('second', customReaction), { kind: 1, at: serverTimestamp(), text: '감사해요' }))
+  await assertFails(set(path('guest', customReaction), { kind: 6, at: serverTimestamp(), text: '감사해요' }))
+  await assertSucceeds(set(path('second', customReaction), { kind: 6, at: serverTimestamp(), text: '나눠줘서 고마워요' }))
   await assertFails(set(path('guest', `presence/${code}/second/tab`), serverTimestamp()))
   await assertSucceeds(update(path('host', room), {
     'settings/mode': 'open', 'game/current': '', 'game/question': null, 'game/rev': 3,

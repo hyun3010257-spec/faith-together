@@ -86,10 +86,13 @@
 .board-roulette { border: 1px solid #95aa987a; border-radius: 16px; padding: 10px 12px; }
 .board-roulette p { margin: .45em 0 0; }
 .board-wheel { position: relative; display: grid; grid-template-columns: 1fr 1.45fr 1fr; align-items: center; min-height: 51px; gap: 4px; text-align: center; overflow: hidden; margin-top: 7px; }
-.board-wheel span, .board-wheel strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.board-wheel span { opacity: .58; font-size: .78rem; }
-.board-wheel strong, .board-winner { padding: 6px; border-radius: 9px; background: #e6f1e3; color: #1d543e; font-size: clamp(1rem, 4.5vw, 1.35rem); font-weight: 800; text-align: center; }
-.board-wheel strong { animation: board-name-tick .19s ease-out; }
+.board-wheel-person, .board-picked { display: flex; min-width: 0; align-items: center; justify-content: center; gap: 5px; }
+.board-wheel-person > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-wheel-person[data-current="false"] { opacity: .65; font-size: .78rem; }
+.board-wheel-person[data-current="true"], .board-winner { padding: 6px; border-radius: 9px; background: #e6f1e3; color: #1d543e; font-size: clamp(.9rem, 4.5vw, 1.35rem); font-weight: 800; text-align: center; }
+.board-wheel-person[data-current="true"] { animation: board-name-tick .19s ease-out; }
+.board-winner { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.board-picked { overflow-wrap: anywhere; }
 @keyframes board-name-tick { from { transform: translateX(13px); opacity: .6; } }
 .board-turn-buttons, .board-dialog > .button-row { margin-top: 12px; }
 .board-nominations .notice { display: grid; gap: 4px; overflow-wrap: anywhere; }
@@ -106,4 +109,4 @@
 .weekly-practice-options button { white-space: normal; text-align: left; }
 .weekly-practice-options button[aria-pressed="true"] { outline: 2px solid var(--green); outline-offset: -2px; }
 .weekly-practice form > button { margin-top: 9px; }
-@media (prefers-reduced-motion: reduce) { .board-dice-moving .board-die, .board-wheel strong { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .board-dice-moving .board-die, .board-wheel-person { animation: none; } }

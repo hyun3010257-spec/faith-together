@@ -149,6 +149,15 @@ textarea{min-height:90px;resize:vertical}
 .roster li{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--line)}
 .avatar{border-radius:50%;width:34px;height:34px;display:grid;place-items:center;flex:none;background:var(--soft);font-weight:800;color:var(--green)}
 .avatar svg{width:33px;height:31px}
+.avatar img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.room-photo-actions{margin-top:10px;align-items:center}
+.room-photo-actions label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.room-photo-actions label:focus-within{outline:2px solid var(--green);outline-offset:2px}
+.room-extras{margin:24px 0 14px}
+.room-extras>h2{margin:0 0 10px}
+.room-join-notice{position:fixed;inset:auto 14px max(14px, env(safe-area-inset-bottom)) auto;margin:0;display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--text);box-shadow:var(--shadow);max-width:min(320px, calc(100vw - 28px));overflow-wrap:anywhere;pointer-events:none;z-index:8}
+.room-join-notice[hidden]{display:none}
+@supports selector(:popover-open){.room-join-notice:not(:popover-open){display:none}}
 .member-name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:650}.member-name small{margin-left:7px;font-weight:500}
 .presence{font-size:.82rem;color:var(--muted);display:inline-flex;align-items:center;gap:5px}
 .invite{text-align:center;display:grid;gap:9px;justify-items:center}
@@ -160,8 +169,10 @@ textarea{min-height:90px;resize:vertical}
 .turnbar strong{overflow-wrap:anywhere}.turnbar small{display:flex;align-items:center;gap:5px}
 .action-line,.waiting,.reaction-panel{margin-top:14px}
 .reaction-panel{position:relative}
-.reaction-floats{pointer-events:none;position:absolute;right:12px;bottom:100%;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:100%}
-.reaction-floats span{background:#285344;color:white;padding:6px 10px;border-radius:18px;font-size:.85rem;animation:float-in .4s ease-out both}
+.room-reaction-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:10px}
+.room-reaction-form label{display:grid;gap:4px;flex:1 1 160px}
+.reaction-floats{pointer-events:none;display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.reaction-message{display:flex;align-items:center;gap:6px;background:#285344;color:white;padding:4px 9px;border-radius:18px;font-size:.85rem;overflow-wrap:anywhere;animation:float-in .4s ease-out both}
 @keyframes float-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 .admin{margin-top:17px;padding:0}
 .admin summary{display:flex;align-items:center;gap:10px;padding:18px 22px;list-style:none}

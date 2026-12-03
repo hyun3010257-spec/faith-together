@@ -5,6 +5,7 @@ import type { RoomBackground, RoomCharacter } from './room-profile'
 import { RoomActivities } from './RoomActivities'
 import { MealRoulette } from './MealRoulette'
 import { RoomAvatar } from './RoomAppearance'
+import { RoomJoinNotice } from './RoomJoinNotice'
 import { JokePanel } from './Amen'
 import { BalanceDialog } from './BalanceDialog'
 import { nextBalanceRound } from './balance-game'
@@ -19,11 +20,11 @@ import { boardById, topics, type Topic } from './sharing-board'
 import { Opening, QuestionCard, playChime, useClock } from './ui'
 import { Admin, TimerDisplay } from './Admin'
 import { advance, applyAction, bank, boardOptions, cards, eligible, invitedSpeakers, reactions, resetRound, speakerCandidates, speakerPool, type Action, type Card, type Member, type Room } from './game'
-import { changeBalanceRound, changeFirstMeeting, changeRoom, hostInbox, identify, node, remove, serverTimestamp, set, spinMealRoulette, submitAction, trackPresence, watch } from './firebase'
+import { changeBalanceRound, changeFirstMeeting, changeRoom, hostInbox, identify, node, remove, saveRoomProfile, serverTimestamp, set, spinMealRoulette, submitAction, trackPresence, watch } from './firebase'
 
 export type Session = { code: string; uid: string; requested?: boolean }
 type Presence = Record<string, Record<string, number>>
-type ReactionMap = Record<string, { kind: number; at: number }>
+type ReactionMap = Record<string, { kind: number; at: number; text?: string }>
 type Flags = Record<string, true>
 
 export function RoomView({ session, leave, background, setAppearance }: {
@@ -59,6 +60,7 @@ export function RoomView({ session, leave, background, setAppearance }: {
   const [qr, setQr] = useState('')
   const [copy, setCopy] = useState(false)
   const [lastReaction, setLastReaction] = useState(0)
+  const [reactionText, setReactionText] = useState('')
   const [sessionError, setSessionError] = useState('')
   const opened = useRef(false)
   const offline = useRef<Record<string, number>>({})
@@ -267,13 +269,27 @@ export function RoomView({ session, leave, background, setAppearance }: {
     setDismissedBalance(balance.id)
   }
   function respond(kind: number) {
-    if (localNow - lastReaction < 2000) return
+    const text = kind === reactions.length ? reactionText.trim() : undefined
+    if (Date.now() - lastReaction < 2000 || (kind === reactions.length && !text)) return
     setLastReaction(Date.now())
     void run(async () => {
-      await set(node(`reactions/${code}/${uid}`), { kind, at: serverTimestamp() })
+      await set(node(`reactions/${code}/${uid}`), { kind, at: serverTimestamp(), ...(text ? { text } : {}) })
+      if (text) setReactionText(current => current.trim() === text ? '' : current)
       if (kind === 5) await set(node(`queue/${code}/${uid}`), true)
     })
   }
+
+  const reactionDisabled = !available || busy || localNow - lastReaction < 2000
+  const reactionPanel = <section className="panel reaction-panel"><h2>마음을 전해요</h2>
+    <div className="button-row">{reactions.map((label, i) => <button key={label} type="button" className="reaction" disabled={reactionDisabled} onClick={() => respond(i)}>{label}</button>)}</div>
+    <form className="room-reaction-form" onSubmit={event => { event.preventDefault(); respond(reactions.length) }}>
+      <label>직접 쓰기<input maxLength={80} value={reactionText} onChange={event => setReactionText(event.target.value)} placeholder="예: 나눠줘서 고마워요"/></label>
+      <button type="submit" className="secondary" disabled={reactionDisabled || !reactionText.trim()}>마음 보내기</button>
+    </form>
+    <div className="reaction-floats" aria-live="polite">{Object.entries(reactionLog).filter(([id, item]) => members[id] && now - item.at >= -1000 && now - item.at < 6000).map(([id, item]) => <div className="reaction-message" key={`${id}-${item.at}`}>
+      <RoomAvatar {...members[id]}/><span><strong>{members[id].name}</strong> · {item.text ?? reactions[item.kind]}</span>
+    </div>)}</div>
+  </section>
 
   return <>
     <header className="section-head room-heading">
@@ -283,7 +299,7 @@ export function RoomView({ session, leave, background, setAppearance }: {
         <button className="secondary" onClick={leave}><DoorOpen size={17} /> 홈</button></div>
     </header>
     {game.status !== 'ended' && members[uid] && <div className="room-self">
-      <RoomAvatar name={members[uid].name} character={members[uid].character}/>
+      <RoomAvatar {...members[uid]}/>
       <strong>{members[uid].name}</strong>
       <RoomNickname name={members[uid].name} connected={connected}
         save={name => set(node(`rooms/${code}/members/${uid}/name`), name)}/>
@@ -291,25 +307,18 @@ export function RoomView({ session, leave, background, setAppearance }: {
       {host && <RoomNickname roomName name={room.name} connected={connected}
         save={name => changeRoom(code, latest => latest.game.status === 'ended' ? latest : { ...latest, name })}/>}
     </div>}
-    {profileOpen && game.status !== 'ended' && members[uid] && <RoomProfileSettings character={members[uid].character}
-      background={background} connected={connected} close={() => setProfileOpen(false)} save={async (character, color) => {
-        if (character !== members[uid].character) await set(node(`rooms/${code}/members/${uid}/character`), character)
+    {profileOpen && game.status !== 'ended' && members[uid] && <RoomProfileSettings character={members[uid].character} photo={members[uid].photo}
+      background={background} connected={connected} close={() => setProfileOpen(false)} save={async (character, color, photo) => {
+        await saveRoomProfile(code, uid, members[uid], character, photo)
         setAppearance(character, color)
       }}/>}
-    {game.status !== 'ended' && <RoomActivities round={room.firstMeeting} disabled={!connected || miniBlocked || miniActive}
-      change={activity => changeFirstMeeting(code, room.firstMeeting?.revision ?? 0, activity)}/>}
-    {game.status !== 'ended' && <MealRoulette plan={room.mealRoulette} roomName={room.name} offset={offset} connected={connected}
-      roll={(mode, candidates) => spinMealRoulette(code, mode, room.mealRoulette?.[mode]?.revision ?? 0, candidates)}
-      saveDate={date => set(node(`rooms/${code}/mealRoulette/date`), date)}
-      saveLocation={location => set(node(`rooms/${code}/mealRoulette/location`), location || null)}
-      addSuggestion={(id, name) => set(node(`rooms/${code}/mealRoulette/suggestions/${id}`), name)}/>}
     {balanceVisible && balance && <BalanceDialog code={code} uid={uid} round={balance} members={members} online={connected}
       nextDisabled={balancePending} next={() => void startBalance()} close={dismissBalance} nominationNotice={nominationNotice}/>}
     {!connected || (!host && !hostOnline) ? <p className="notice" role="status"><WifiOff size={17} />{!connected ? '인터넷 연결이 복구되면 화면이 갱신돼요.' : '진행자가 다시 연결되면 차례를 이어갈 수 있어요.'}</p> : null}
     {error && <p className="notice" role="alert">{error}</p>}
     {partnerNotice && <p className="notice card-partner egg-unlock-notice" role="status">숨겨진 일곱 번째 카드가 발견되었습니다!</p>}
     {game.status !== 'ended' && (miniActive || miniVisible || (mini && mini.id !== dismissedMini)) && <MiniPanel mini={displayMini} uid={uid} host={host}
-      blocked={miniBlocked} presence={presence} revision={game.rev} connected={available} now={now} pending={miniPending}
+      blocked={miniBlocked} presence={presence} members={members} revision={game.rev} connected={available} now={now} pending={miniPending}
       applied={!!mini && room.miniApplied === mini.id} dismiss={() => { setMiniVisible(false); setDismissedMini(mini?.id) }}
       send={command => {
         if (command.kind === 'start') setMiniVisible(true)
@@ -323,7 +332,7 @@ export function RoomView({ session, leave, background, setAppearance }: {
       <Opening />
       <div className={host ? 'lobby-grid' : 'lobby-grid single'}>
         <section className="panel"><div className="section-head"><h2>대기실</h2><span className="badge">{Object.keys(ready).filter(id => members[id]).length}명 준비</span></div>
-          <ul className="roster">{roster.map(([id, member]) => <li key={id}><RoomAvatar name={member.name} character={member.character}/><span className="member-name">{member.name}{id === room.host && <small>진행자</small>}</span><span className="presence"><i className={presence[id] ? 'status-dot online' : 'status-dot'} />{presence[id] ? '접속' : '오프라인'}</span>{ready[id] && <Check size={17} aria-label="준비 완료" />}</li>)}</ul>
+          <ul className="roster">{roster.map(([id, member]) => <li key={id}><RoomAvatar {...member}/><span className="member-name">{member.name}{id === room.host && <small>진행자</small>}</span><span className="presence"><i className={presence[id] ? 'status-dot online' : 'status-dot'} />{presence[id] ? '접속' : '오프라인'}</span>{ready[id] && <Check size={17} aria-label="준비 완료" />}</li>)}</ul>
           <div className="button-row spaced"><button className="secondary" disabled={!available} onClick={() => void run(() => ready[uid] ? remove(node(`ready/${code}/${uid}`)) : set(node(`ready/${code}/${uid}`), true))}>{ready[uid] ? '준비 취소' : '준비 완료'}</button>
             {host && <button className="primary" disabled={!available || miniActive} onClick={() => { const seed = Math.random(); void edit(latest => latest.game.status === 'lobby' && !miniBusy(latest.mini) ? resetRound(latest, seed) : latest) }}><Play size={16} /> 모임 시작</button>}</div>
         </section>
@@ -375,8 +384,8 @@ export function RoomView({ session, leave, background, setAppearance }: {
       {showQuestion && selectedCell && <TurnDialog key={selectedCell.question.id} cell={selectedCell} text={game.question?.text}
         nominationNotice={nominationNotice}
         openBalance={connected && !balancePending ? openBalance : undefined}
-        dismiss={isMine ? undefined : () => setDismissedQuestion(selectedCell.question.id)} candidates={candidates.map(id => members[id].name)} progress={progress}
-        winners={invited.map(id => members[id]?.name || '연결이 끊긴 참여자')}
+        dismiss={isMine ? undefined : () => setDismissedQuestion(selectedCell.question.id)} candidates={candidates.map(id => ({ ...members[id], id }))} progress={progress}
+        winners={invited.map(id => ({ ...members[id], id, name: members[id]?.name || '연결이 끊긴 참여자' }))}
         onSpin={isMine ? () => act('spin') : undefined}
         spinDisabled={actionDisabled}
         needsNomination={isMine && selfSelected}
@@ -389,6 +398,7 @@ export function RoomView({ session, leave, background, setAppearance }: {
           {allowNext && <label className="inline-label">다음 참여자<select value={selectedNext} onChange={event => setNext(event.target.value)}><option value="">선택해 주세요</option>{choices.map(id => <option key={id} value={id}>{members[id].name}</option>)}</select></label>}
           <button className="primary" disabled={actionDisabled || (mustChoose && !selectedNext)} onClick={() => act('done')}>나눔 완료 · 다음 차례</button>
         </div>}
+        {reactionPanel}
       </TurnDialog>}
       {game.awaiting != null && <p className="notice">진행자가 다음 참여자를 고르고 있어요.</p>}
       {!selectedCell && canAct && !openPick && <div className="action-line">
@@ -400,8 +410,7 @@ export function RoomView({ session, leave, background, setAppearance }: {
         {game.question && <button className="primary" disabled={actionDisabled || (!!mustChoose && !selectedNext)} onClick={() => act('done')}>나눔 완료 · 다음 차례</button>}
       </div>}
       {pending && <p role="status">요청 처리 중…</p>}
-      <section className="panel reaction-panel"><h2>마음을 전해요</h2><div className="button-row">{reactions.map((label, i) => <button key={label} className="reaction" disabled={!available || localNow - lastReaction < 2000} onClick={() => respond(i)}>{label}</button>)}</div>
-        <div className="reaction-floats" aria-live="polite">{Object.entries(reactionLog).filter(([id, item]) => members[id] && now - item.at >= -1000 && now - item.at < 2300).map(([id, item]) => <span key={`${id}-${item.at}`}>{members[id].name} · {reactions[item.kind]}</span>)}</div></section>
+      {!showQuestion && reactionPanel}
     </>}
     {game.status === 'ended' && <section className="panel closing">
       <span className="tile-icon mint"><Signal size={23} /></span><h2>함께해 주셔서 감사해요</h2>
@@ -411,8 +420,19 @@ export function RoomView({ session, leave, background, setAppearance }: {
       {room.weeklyPractice && <WeeklyPractice saved={room.weeklyPractice}/>}
       <p>오늘의 나눔이 서로를 향한 기도가 되고, 우리의 삶이 복음을 전하는 통로가 되기를 소망합니다.</p>
     </section>}
+    {game.status !== 'ended' && <section className="room-extras" aria-labelledby="room-extras-title">
+      <h2 id="room-extras-title">함께하는 활동</h2>
+      <RoomActivities round={room.firstMeeting} disabled={!connected || miniBlocked || miniActive}
+        change={activity => changeFirstMeeting(code, room.firstMeeting?.revision ?? 0, activity)}/>
+      <MealRoulette plan={room.mealRoulette} roomName={room.name} offset={offset} connected={connected}
+        roll={(mode, candidates) => spinMealRoulette(code, mode, room.mealRoulette?.[mode]?.revision ?? 0, candidates)}
+        saveDate={date => set(node(`rooms/${code}/mealRoulette/date`), date)}
+        saveLocation={location => set(node(`rooms/${code}/mealRoulette/location`), location || null)}
+        addSuggestion={(id, name) => set(node(`rooms/${code}/mealRoulette/suggestions/${id}`), name)}/>
+    </section>}
     {host && <Admin code={code} room={room} queue={queue} presence={presence} bank={bank(room, true)} now={now} disabled={!available}
       offlineFor={id => offline.current[id] ? localNow - offline.current[id] : 0} edit={edit} run={run} leave={leave} />}
     {game.status !== 'ended' && !game.question && !game.event && !game.reflectionUntil && !game.paused && <JokePanel showRapTrack />}
+    {game.status !== 'ended' && <RoomJoinNotice members={members} uid={uid}/>}
   </>
 }

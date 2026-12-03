@@ -3,7 +3,7 @@ import { CharacterArt } from './Characters'
 import { MiniPlayground } from './MiniGames'
 import { useEffect, useState, type FormEvent } from 'react'
 import { BookOpen, CircleHelp, Gamepad2, Wheat, Cloud, Flower2, Dices, Moon, Plus, ScanLine, Settings, Sparkles, Sun } from 'lucide-react'
-import { Cards, CardIcon, QuestionCard, audioPreferences, playChime, setBackground, useClock } from './ui'
+import { Cards, CardIcon, QuestionCard, audioPreferences, cellVerse, cellVerseReference, playChime, setBackground, useClock } from './ui'
 import { defaults, levels, validName, type Card, type Level, type Question } from './game'
 import { codePattern, configured, createRoom, identify, requestJoin } from './firebase'
 import { RoomView, type Session } from './RoomView'
@@ -28,6 +28,8 @@ export function App() {
   const [audio, setAudio] = useState(() => ({ ...audioPreferences(), music: false }))
   const [formCode, setCode] = useState(initialCode)
   const [nickname, setNickname] = useState('')
+  const [photo, setPhoto] = useState<string | null>()
+  const [photoBusy, setPhotoBusy] = useState(false)
   const [character, setCharacter] = useState<RoomCharacter>(() => {
     const saved = localStorage.getItem('faith.room.character')
     return isRoomCharacter(saved) ? saved : 'amen'
@@ -57,20 +59,21 @@ export function App() {
     localStorage.removeItem('faith.room')
     history.replaceState({}, '', location.pathname)
     setSession(undefined)
+    setPhoto(undefined)
     go('home')
   }
   async function enter(event: FormEvent) {
     event.preventDefault()
-    if (busy) return
+    if (busy || photoBusy) return
     setError('')
     setBusy(true)
     try {
       let next: Session
-      if (page === 'create') next = await createRoom(roomName, nickname, character)
+      if (page === 'create') next = await createRoom(roomName, nickname, character, photo ?? undefined)
       else {
         if (!codePattern.test(formCode) || !validName(nickname)) throw new Error('참여 코드 6자리와 닉네임을 확인해 주세요.')
         const uid = await identify()
-        await requestJoin(formCode, uid, nickname, character)
+        await requestJoin(formCode, uid, nickname, character, photo)
         next = { code: formCode, uid, requested: true }
       }
       localStorage.setItem('faith.room', JSON.stringify(next))
@@ -151,7 +154,8 @@ export function App() {
           <button className="tile" onClick={() => go('mini')}><span className="tile-icon gold"><Sparkles size={22}/></span><span><strong>미니게임</strong><small>함께할 순서를 정해요</small></span></button>
           <button className="tile" onClick={() => go('settings')}><span className="tile-icon lilac"><Settings size={22} /></span><span><strong>환경설정</strong><small>화면 테마와 소리를 조정해요</small></span></button>
         </section>
-        <div className="home-quote"><BookOpen size={17} /><span>“서로 돌아보아 사랑과 선행을 격려하며”</span><cite>히브리서 10장 24절</cite></div>
+        <div className="home-quote"><BookOpen size={17} aria-hidden="true"/><strong>2027 셀 주제 말씀</strong>
+          <span>“{cellVerse}”</span><cite>{cellVerseReference}</cite></div>
       </> : <>
         <button className="plain back" onClick={() => go('home')}>‹ 홈으로</button>
         {(page === 'create' || page === 'join') && <section className="panel narrow">
@@ -162,10 +166,10 @@ export function App() {
             {page === 'create' ? <label>모임 이름<input required maxLength={20} value={roomName} onChange={e => setRoomName(e.target.value)} placeholder="청년 신앙 나눔" /></label> :
               <label>참여 코드<input required autoCapitalize="characters" autoComplete="off" maxLength={6} value={formCode} onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="6자리 참여 코드" /></label>}
             <label>닉네임<input required autoComplete="nickname" maxLength={20} value={nickname} onChange={e => setNickname(e.target.value)} placeholder="함께 부를 이름" /></label>
-            <RoomAppearance character={character} background={background} onCharacter={setCharacter}
+            <RoomAppearance character={character} photo={photo} onPhoto={setPhoto} onPhotoBusy={setPhotoBusy} background={background} onCharacter={setCharacter}
               onBackground={setBackgroundColor} disabled={busy}/>
             {(!configured || error) && <p className="notice" role="status">{error || '실시간 모임을 열려면 배포 환경에 Firebase를 연결해 주세요. 개인 연습은 바로 이용할 수 있어요.'}</p>}
-            <button className="primary" disabled={busy || !configured}>{busy ? '연결 중…' : page === 'create' ? '모임방 만들기' : '입장하기'}</button>
+            <button className="primary" disabled={busy || photoBusy || !configured}>{busy ? '연결 중…' : page === 'create' ? '모임방 만들기' : '입장하기'}</button>
           </form>
         </section>}
         {page === 'help' && <section className="panel narrow"><h1>게임 방법</h1><ol className="steps">

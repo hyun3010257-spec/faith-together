@@ -4,6 +4,8 @@ import { boardById, boardCells, rollPhase, rowStopMs, columnStopMs, revealMs, ty
 import { amenEnabled } from './Amen'
 import { CharacterArt, type Character } from './Characters'
 import { WeeklyPractice } from './WeeklyPractice'
+import { RoomAvatar } from './RoomAppearance'
+import type { Member } from './game'
 import './sharing-board.css'
 
 const pips = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]]
@@ -109,9 +111,10 @@ export function BoardQuestion({ cell, text }: { cell: BoardCell; text: string })
 }
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+export type RoulettePerson = Pick<Member, 'name' | 'character' | 'photo'> & { id: string }
 
 export function TurnDialog({ cell, text, dismiss, candidates, winners, onSpin, spinDisabled, needsNomination, nominees, onNominate, progress, openBalance, nominationNotice, children }: {
-  cell: BoardCell; text?: string; dismiss?: () => void; candidates: string[]; winners: string[]
+  cell: BoardCell; text?: string; dismiss?: () => void; candidates: RoulettePerson[]; winners: RoulettePerson[]
   onSpin?: () => void; spinDisabled?: boolean; needsNomination?: boolean
   nominees: { id: string; name: string }[]; onNominate?: (id: string) => void
   progress?: string; openBalance?: () => void; nominationNotice?: ReactNode; children?: ReactNode
@@ -138,7 +141,7 @@ export function TurnDialog({ cell, text, dismiss, candidates, winners, onSpin, s
     advance()
     return () => window.clearTimeout(timer)
   }, [spinning, winners.length])
-  const roster = [...new Set([...candidates, ...winners])]
+  const roster = [...new Map([...candidates, ...winners].map(person => [person.id, person])).values()]
   const shown = reduced() ? winners : winners.slice(0, revealed)
   const selectedNominee = nominees.some(person => person.id === nominee) ? nominee : ''
   const full = winners.length >= speakerCount(cell)
@@ -159,12 +162,17 @@ export function TurnDialog({ cell, text, dismiss, candidates, winners, onSpin, s
         <div className="board-roulette-top"><h3>누가 답할까요?</h3>
         {onSpin && <button type="button" className="primary" disabled={spinDisabled || spinning || needsNomination || !candidates.length || full} onClick={onSpin}><Shuffle size={17}/> 이름 룰렛 돌리기</button>}</div>
         {spinning && <div className="board-wheel" aria-hidden="true">
-          <span>{roster[(beat + roster.length - 1) % roster.length]}</span>
-          <strong key={beat}>{roster[beat % roster.length]}</strong>
-          <span>{roster[(beat + 1) % roster.length]}</span>
+          {[-1, 0, 1].map(step => {
+            const person = roster[(beat + roster.length + step) % roster.length]
+            return <div className="board-wheel-person" data-current={step === 0} key={`${beat}-${step}`}>
+              <RoomAvatar {...person}/><span>{person.name}</span>
+            </div>
+          })}
         </div>}
         {!spinning && !shown.length && !needsNomination && <p className="muted">{candidates.length ? '질문을 읽고 이름 룰렛을 돌려요. 주사위를 굴린 사람은 후보에서 빠져요.' : '지금 룰렛에 넣을 다른 참여자가 없어요.'}</p>}
-        {!!shown.length && <p className="board-winner" aria-live="polite">{shown.map(name => `${name} 님`).join(' · ')}</p>}
+        {!!shown.length && <div className="board-winner" aria-live="polite">{shown.map((person, index) => <div className="board-picked" key={person.id}>
+          {index > 0 && <span aria-hidden="true"> · </span>}<RoomAvatar {...person}/><span>{person.name} 님</span>
+        </div>)}</div>}
         {!spinning && needsNomination && <p role="status">{nominees.length ? '주사위를 굴린 사람의 이름이 나왔어요. 답할 사람을 직접 지정해 주세요.' : '지금 지목할 다른 참여자가 없어요.'}</p>}
         {!spinning && !full && onNominate && !!nominees.length && <div className="button-row board-turn-buttons">
           <label className="inline-label">답할 사람 직접 고르기
@@ -238,8 +246,8 @@ export function HomeSharingBoard() {
     <div className="button-row"><button type="button" className="secondary" disabled={!!cell} aria-expanded={closing}
       onClick={() => setClosing(!closing)}>{closing ? '마무리 닫기' : '마무리'}</button></div>
     {(closing || practice) && <WeeklyPractice key={practice} saved={practice} onSave={closing ? setPractice : undefined}/>}
-    {cell && phase === 'revealed' && <TurnDialog key={cell.question.id} cell={cell} candidates={pool}
-      winners={winners} onSpin={spin} onNominate={nominate} nominees={eligible.map(name => ({ id: name, name }))}
+    {cell && phase === 'revealed' && <TurnDialog key={cell.question.id} cell={cell} candidates={pool.map(name => ({ id: name, name }))}
+      winners={winners.map(name => ({ id: name, name }))} onSpin={spin} onNominate={nominate} nominees={eligible.map(name => ({ id: name, name }))}
       progress={participants.length ? `나눔 완료 ${participants.filter(name => spoken.includes(name)).length} / ${participants.length}명` : undefined}>
       <div className="button-row"><button className="primary" onClick={() => next(true)}>나눔 완료 · 다음 차례</button>
       <button className="secondary" onClick={() => next(false)}>PASS · 질문 건너뛰기</button></div>

@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { ChevronDown, Dices, Flag, Gift, ListOrdered, Play, X } from 'lucide-react'
 import { AmenArt, AmenMascot, JokePanel } from './Amen'
 import { CharacterArt } from './Characters'
+import { RoomAvatar } from './RoomAppearance'
 import { validName, type Member } from './game'
 import { miniBusy, miniNames, playMini, startMini, type Mini, type MiniCommand, type MiniKind, type Purpose } from './mini-game'
 
@@ -17,7 +18,7 @@ const swatches = ['#dac4eb', '#f8d6a8', '#b9dbcf', '#f0b8bc', '#d3e4a3', '#bdd4e
 const fresh = () => crypto.randomUUID()
 type Send = (command: MiniCommand, localActor?: string) => void
 
-function Wheel({ mini, revealed, now }: { mini: Mini; revealed: boolean; now: number }) {
+function Wheel({ mini, revealed, now, members }: { mini: Mini; revealed: boolean; now: number; members?: Record<string, Member> }) {
   const [delay] = useState(() => -Math.max(0, Math.min(now - mini.startsAt, 3600)))
   const count = mini.roster.length
   const winner = mini.roster.indexOf(mini.order?.[0] || '')
@@ -34,7 +35,10 @@ function Wheel({ mini, revealed, now }: { mini: Mini; revealed: boolean; now: nu
       })}
       <AmenArt className="mini-wheel-center" />
     </div>
-    <ol className="mini-wheel-key">{mini.roster.map((uid, i) => <li key={uid}><span style={{ background: swatches[i % swatches.length] }}>{i + 1}</span>{mini.members[uid]}</li>)}</ol>
+    <ol className="mini-wheel-key">{mini.roster.map((uid, i) => <li key={uid}>
+      <span className="mini-wheel-number" style={{ background: swatches[i % swatches.length] }}>{i + 1}</span>
+      {members?.[uid] && <RoomAvatar {...members[uid]}/>} {mini.members[uid]}
+    </li>)}</ol>
   </div>
 }
 
@@ -91,8 +95,8 @@ function Race({ mini, now }: { mini: Mini; now: number }) {
   </div>
 }
 
-export function MiniPanel({ mini, uid, host, revision, blocked, connected, now, send, applied, local = false, pending = false, dismiss, presence }:
-  { mini?: Mini; uid: string; host: boolean; revision: number; blocked: boolean; connected: boolean; now: number; send: Send; applied?: boolean; local?: boolean; pending?: boolean; dismiss?: () => void; presence?: Record<string, unknown> }) {
+export function MiniPanel({ mini, uid, host, revision, blocked, connected, now, send, applied, local = false, pending = false, dismiss, presence, members }:
+  { mini?: Mini; uid: string; host: boolean; revision: number; blocked: boolean; connected: boolean; now: number; send: Send; applied?: boolean; local?: boolean; pending?: boolean; dismiss?: () => void; presence?: Record<string, unknown>; members?: Record<string, Member> }) {
   const [kind, setKind] = useState<MiniKind>('roulette')
   const [purpose, setPurpose] = useState<Purpose>('next')
   const [exclude, setExclude] = useState(false)
@@ -126,7 +130,7 @@ export function MiniPanel({ mini, uid, host, revision, blocked, connected, now, 
         {owner && <button type="button" className="secondary" disabled={!allowed} onClick={() => send({ kind: 'cancel', id: mini.id, stamp: fresh() })}><X size={16}/>{active ? '게임 종료' : '결과 닫기'}</button>}
       </header>
       <p className="mini-comment" role="status">{gameLines[mini.kind][shown ? 1 : 0]}</p>
-      {mini.kind === 'roulette' && <Wheel mini={mini} revealed={shown} now={now} />}
+      {mini.kind === 'roulette' && <Wheel mini={mini} revealed={shown} now={now} members={members}/>}
       {mini.kind === 'ladder' && <Ladder mini={mini} uid={uid} revealed={shown} />}
       {mini.kind === 'race' && <Race mini={mini} now={now} />}
       {local && mini.phase === 'collecting' && <label className="inline-label">플레이할 사람<select value={actor} onChange={e => setChooser(e.target.value)}>

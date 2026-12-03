@@ -46,7 +46,7 @@
 .mini-wheel-wrap{display:grid;justify-items:center;position:relative;gap:12px}.mini-wheel{position:relative;width:min(240px,75vw);aspect-ratio:1;border-radius:50%;outline:2px solid #8b896c;animation:mini-spin 3.55s cubic-bezier(.17,.72,.12,.97) both}.mini-wheel-ended{animation:none;transform:rotate(var(--mini-stop))}
 .mini-wheel-marker{position:absolute;z-index:1;top:-7px;width:0;height:0;border:10px solid transparent;border-top:18px solid #334538}
 .mini-wheel>span{position:absolute;transform:translate(-50%,-50%);font-size:.76rem;font-weight:850;color:#393729}.mini-wheel-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:29%;background:#fff8e8;border-radius:50%}
-.mini-wheel-key{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:.82rem}.mini-wheel-key li{display:flex;gap:4px}.mini-wheel-key span{border-radius:6px;padding:0 5px;color:#222}
+.mini-wheel-key{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:.82rem}.mini-wheel-key li{display:flex;align-items:center;gap:4px}.mini-wheel-number{border-radius:6px;padding:0 5px;color:#222}
 @keyframes mini-spin{from{transform:rotate(0)}to{transform:rotate(var(--mini-stop))}}
 .mini-ladder-scroll{max-width:100%;overflow:auto;margin:8px 0}.mini-ladder-scroll svg text{fill:var(--text);font-size:11px}.mini-ladder-scroll svg line{stroke:#879a80;stroke-width:2}.mini-ladder-path{fill:none;stroke:#408874;stroke-width:5;stroke-linecap:round;stroke-dasharray:1;animation:mini-trace 3.4s linear both}
 @keyframes mini-trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}

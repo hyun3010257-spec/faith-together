@@ -162,6 +162,7 @@ try {
     await button(page, '준비 완료').click()
   }
   await Promise.all([join(guest, decoded.data, '하늘', false), join(other, base, '바다', true)])
+  await visible(host.locator('.room-join-notice').getByText(/님이 초대받아 들어왔어요/))
   await button(guest, '일용한 양식 정하기').click()
   const menu = guest.getByRole('group', { name: '메뉴 후보' })
   assert.equal(await menu.locator('img').count(), 6)
@@ -277,6 +278,14 @@ try {
   await button(profile, '설정 적용').click()
   await profile.waitFor({ state: 'hidden' })
   for (const page of [host, guest, other]) await visible(page.locator('ul.roster [data-character="word"]'))
+  await button(guest, '내 화면 설정').click()
+  const picture = new PNG({ width: 12, height: 12 })
+  picture.data.fill(220)
+  await profile.getByLabel('사진 업로드').setInputFiles({ name: '프로필.png', mimeType: 'image/png', buffer: PNG.sync.write(picture) })
+  await visible(profile.locator('.avatar img'))
+  assert.equal(await profile.getByLabel('사진 찍기').getAttribute('capture'), 'user')
+  await button(profile, '설정 적용').click()
+  for (const page of [host, guest, other]) await visible(page.locator('ul.roster li').filter({ hasText: '하늘' }).locator('.avatar img'))
   assert.equal(await background(guest), 'rgb(240, 233, 248)')
   assert.equal(await background(host), 'rgb(231, 244, 233)')
   assert.equal(await button(guest, '방 이름 바꾸기').count(), 0)
@@ -306,6 +315,7 @@ try {
   await jokeVoice
   await button(guest, '정답 공개').click()
   await visible(guest.locator('.amen-joke-card em'))
+  const firstJoke = await guest.locator('.amen-joke-card').textContent()
   assert.equal(await host.locator('.amen-joke-card').count(), 0)
   for (const [title, play, character] of [
     ['MC 찬빛 랩', '랩 듣기', '.character-yechan'],
@@ -341,6 +351,9 @@ try {
     await button(act, '공연 닫기').click()
     await act.waitFor({ state: 'hidden' })
   }
+  assert.equal(await guest.locator('.amen-joke-card').textContent(), firstJoke)
+  await button(guest, '개그 듣기').click()
+  assert.notEqual(await guest.locator('.amen-joke-card').textContent(), firstJoke)
   await visible(host.getByText('2명 준비', { exact: true }))
   const discovery = page => page.getByText('숨겨진 일곱 번째 카드가 발견되었습니다!', { exact: true })
   await button(guest, '작은 빛').tap()
@@ -361,6 +374,12 @@ try {
   const followUp = host.getByRole('dialog').getByText('한 번 더 묻기', { exact: true })
   await followUp.click()
   await visible(host.getByRole('dialog').getByText('그 이미지가 생긴 계기가 있었어요?', { exact: true }))
+  await guest.getByLabel('직접 쓰기').fill('나눠줘서 고마워요')
+  await button(guest, '마음 보내기').click()
+  for (const page of [host, guest, other]) {
+    const message = page.locator('.reaction-message').filter({ hasText: '하늘 · 나눠줘서 고마워요' })
+    await visible(message.locator('.avatar img'))
+  }
   await button(guest, '밸런스 게임 열기').click()
   for (const page of [host, guest, other]) await visible(page.getByRole('heading', { name: '하루 여행을 떠난다면?' }))
   await Promise.all([button(guest, '산').click(), button(other, '바다').click()])
@@ -378,6 +397,7 @@ try {
   assert.equal(await sameQuestion([host, guest, other]), first)
   await host.evaluate(() => { Math.random = window.restoreTestRandom; delete window.restoreTestRandom })
   await button(host, '이름 룰렛 돌리기').click()
+  await visible(host.locator('.board-wheel .avatar img').first())
   await visible(guest.locator('.board-winner'))
   const winnerLabels = await Promise.all([host, guest, other].map(page => page.locator('.board-winner').textContent()))
   assert.equal(new Set(winnerLabels).size, 1)

@@ -27,7 +27,7 @@ export const modes = { open: '자유 참여 모드', entry: '순서 진행 모�
 export const timerTypes = { pick: '주사위 선택', share: '개인 나눔', extra: '추가 나눔', event: '이전 나눔' }
 export type TimerType = keyof typeof timerTypes
 export const reactions = ['아멘', '공감해요', '기도할게요', '감사해요', '축복해요', '함께 나눌래요'] as const
-export type Member = { name: string; joinedAt: number; character?: RoomCharacter }
+export type Member = { name: string; joinedAt: number; character?: RoomCharacter; photo?: string }
 export type Settings = {
   limit: number; locked: boolean; mode: keyof typeof modes | 'host' | 'player'; passes: number; level: Level | 'all';
   cards: Record<Exclude<Card, 'partner'>, boolean> & Partial<Record<'partner', boolean>>; events: boolean; every: number; durations: Record<TimerType, number>;
@@ -88,9 +88,9 @@ function orderFor(room: Room, seed: number) {
   return ordered
 }
 
-export function makeRoom(host: string, name: string, nickname: string, now: number, character?: RoomCharacter): Room {
+export function makeRoom(host: string, name: string, nickname: string, now: number, character?: RoomCharacter, photo?: string): Room {
   return { host, name, createdAt: now, settings: initialSettings,
-    members: { [host]: { name: nickname, joinedAt: now, ...(character ? { character } : {}) } }, admitted: { [host]: true },
+    members: { [host]: { name: nickname, joinedAt: now, ...(character ? { character } : {}), ...(photo ? { photo } : {}) } }, admitted: { [host]: true },
     game: { rev: 0, status: 'lobby', paused: false, current: '', round: 0, shared: 0, remaining: 2 },
   }
 }
