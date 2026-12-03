@@ -17,10 +17,19 @@
 .meal-credits { color: var(--muted); font-size: .8rem; }
 .meal-modes { margin-bottom: 9px; }
 .meal-modes [aria-pressed="true"] { background: var(--soft); border-color: var(--green); }
-.meal-date { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
-.meal-date label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 5px; font-weight: 700; }
-.meal-date input { grid-column: 1 / -1; }
-.meal-date p { flex-basis: 100%; }
+.meal-calendar { border-top: 1px solid var(--line); padding: 12px 0; }
+.meal-calendar h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 10px; }
+.meal-calendar-grid { max-width: 360px; margin: 0 0 10px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.meal-calendar-month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.meal-calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; }
+.meal-calendar-days button { padding: 0; min-height: 38px; }
+.meal-calendar-days button[aria-pressed="true"] { background: var(--soft); border-color: var(--green); color: var(--green); }
+.meal-calendar-days button[data-rolling="true"] { outline: 2px solid #d2a04d; opacity: 1; }
+.meal-date { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding-bottom: 10px; }
+.meal-date label { display: grid; gap: 5px; font-weight: 700; }
+.meal-share img { width: min(100%, 300px); height: auto; display: block; margin: 6px 0 8px; border-radius: 10px; }
+.meal-share .meal-image-download { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.meal-share .muted { margin: 6px 0; }
 @keyframes meal-spin { from { transform: rotate(0deg); } to { transform: rotate(var(--meal-angle)); } }
 @media (max-width: 640px) { .meal-candidates { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .meal-wheel[data-spun="true"] { animation: none; } }

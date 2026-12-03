@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { CalendarDays, Coffee, Shuffle, Utensils } from 'lucide-react'
+import { Coffee, Shuffle, Utensils } from 'lucide-react'
 import { mealIds, mealMenu, mealSpinMs, rouletteOptions, type MealChoice, type MealId, type MealMode, type MealPlan } from './meal-roulette'
+import { MealDate } from './MealDate'
 import './meal-roulette.css'
 
 function MealPhoto({ meal }: { meal: MealId }) {
@@ -27,8 +28,8 @@ function MealWheel({ candidates, result, delay }: { candidates: MealChoice[]; re
   </div>
 }
 
-export function MealRoulette({ plan, offset, connected, roll, saveDate }: {
-  plan?: MealPlan; offset: number; connected: boolean
+export function MealRoulette({ plan, roomName, offset, connected, roll, saveDate }: {
+  plan?: MealPlan; roomName: string; offset: number; connected: boolean
   roll: (mode: MealMode, candidates: MealChoice[]) => Promise<void>; saveDate: (date: string) => Promise<void>
 }) {
   const [open, setOpen] = useState(false)
@@ -37,13 +38,9 @@ export function MealRoulette({ plan, offset, connected, roll, saveDate }: {
   const [, setClockTick] = useState(0)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
-  const [date, setDate] = useState<string>()
-  const [datePending, setDatePending] = useState(false)
-  const [dateError, setDateError] = useState(false)
   const submitting = useRef(false)
   const round = plan?.[mode]
   const revision = `${mode}-${round?.revision ?? 0}`
-  const draftDate = date ?? plan?.date ?? ''
   const available: MealChoice[] = mode === 'menu' ? mealIds : ['food', 'cafe']
   const candidates = mode === 'menu' ? available.filter(id => selected.includes(id as MealId)) : available
   const elapsed = round ? Math.max(0, Date.now() + offset - round.startedAt) : 0
@@ -75,15 +72,6 @@ export function MealRoulette({ plan, offset, connected, roll, saveDate }: {
     setError(false)
     try { await roll(mode, candidates) } catch { setError(true) }
     finally { submitting.current = false; setPending(false) }
-  }
-
-  async function submitDate() {
-    if (!connected || datePending || !draftDate || draftDate === plan?.date) return
-    setDatePending(true)
-    setDateError(false)
-    try { await saveDate(draftDate); setDate(undefined) }
-    catch { setDateError(true) }
-    finally { setDatePending(false) }
   }
 
   return <section className="panel meal-roulette">
@@ -119,14 +107,7 @@ export function MealRoulette({ plan, offset, connected, roll, saveDate }: {
           {error && <p className="notice" role="alert">룰렛을 돌리지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.</p>}
         </div>
       </div>
-      <form className="meal-date" onSubmit={event => { event.preventDefault(); void submitDate() }}>
-        <label><CalendarDays size={17} aria-hidden="true"/> 함께 갈 날짜
-          <input type="date" value={draftDate} onChange={event => setDate(event.target.value)} required disabled={datePending}/>
-        </label>
-        <button type="submit" className="secondary" disabled={!connected || datePending || !draftDate || draftDate === plan?.date}>날짜 저장</button>
-        {plan?.date && <p role="status">정한 날짜 · <time dateTime={plan.date}>{plan.date}</time></p>}
-        {dateError && <p className="notice" role="alert">날짜를 저장하지 못했어요. 다시 시도해 주세요.</p>}
-      </form>
+      <MealDate plan={plan} roomName={roomName} connected={connected} saveDate={saveDate}/>
       {mode === 'menu' && <details className="meal-credits"><summary>음식 사진 출처</summary><ul>
         {mealIds.map(id => {
           const { name, author, file, license, licensePath } = mealMenu[id]

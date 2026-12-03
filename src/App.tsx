@@ -111,7 +111,12 @@ export function App() {
     <main className={home ? "shell main home-flow" : "shell main"} onClick={e => {
       if (home && e.target instanceof Element && !e.target.closest('button,a,input,select,textarea,summary')) eggs.ambient('empty')
     }}>
-      {session ? <RoomView key={session.code} session={session} leave={exit} /> : page === 'home' ? <>
+      {session ? <RoomView key={session.code} session={session} leave={exit} background={background}
+        setAppearance={(avatar, color) => {
+          setCharacter(avatar)
+          setBackgroundColor(color)
+          localStorage.setItem('faith.room.character', avatar)
+        }}/> : page === 'home' ? <>
         <section className="hero">
           <div className="hero-content"><div className="hero-label"><button type="button" className="egg-text" aria-label="작은 반짝임" onClick={() => eggs.hidden('verse')}><Sparkles size={15}/></button> <button className="egg-text" onClick={() => eggs.hidden('faith')}>FAITH</button><button className="egg-text" onClick={() => eggs.hidden('together')}>TOGETHER</button></div>
             <h1>

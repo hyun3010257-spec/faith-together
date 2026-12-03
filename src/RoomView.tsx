@@ -1,5 +1,7 @@
 import { RoomAmen } from './RoomAmen'
 import { RoomNickname } from './RoomNickname'
+import { RoomProfileSettings } from './RoomProfileSettings'
+import type { RoomBackground, RoomCharacter } from './room-profile'
 import { RoomActivities } from './RoomActivities'
 import { MealRoulette } from './MealRoulette'
 import { RoomAvatar } from './RoomAppearance'
@@ -9,7 +11,7 @@ import { nextBalanceRound } from './balance-game'
 import { MiniPanel, MiniToggle } from './MiniGames'
 import { miniBusy, type MiniCommand } from './mini-game'
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, DoorOpen, Play, QrCode, Signal, Sparkles, Users, Waves, WifiOff } from 'lucide-react'
+import { Check, Copy, DoorOpen, Play, QrCode, Settings, Signal, Sparkles, Users, Waves, WifiOff } from 'lucide-react'
 import QRCode from 'qrcode'
 import { SharingBoard, TurnDialog, useRollPhase } from './SharingBoard'
 import { WeeklyPractice } from './WeeklyPractice'
@@ -24,9 +26,13 @@ type Presence = Record<string, Record<string, number>>
 type ReactionMap = Record<string, { kind: number; at: number }>
 type Flags = Record<string, true>
 
-export function RoomView({ session, leave }: { session: Session; leave: () => void }) {
+export function RoomView({ session, leave, background, setAppearance }: {
+  session: Session; leave: () => void; background: RoomBackground
+  setAppearance: (character: RoomCharacter, background: RoomBackground) => void
+}) {
   const { code, uid } = session
   const [partnerNotice, setPartnerNotice] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   const [miniVisible, setMiniVisible] = useState(false)
   const [miniPending, setMiniPending] = useState(false)
   const [dismissedMini, setDismissedMini] = useState<string>()
@@ -281,10 +287,18 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       <strong>{members[uid].name}</strong>
       <RoomNickname name={members[uid].name} connected={connected}
         save={name => set(node(`rooms/${code}/members/${uid}/name`), name)}/>
+      <button type="button" className="secondary" onClick={() => setProfileOpen(true)}><Settings size={16}/> 내 화면 설정</button>
+      {host && <RoomNickname roomName name={room.name} connected={connected}
+        save={name => changeRoom(code, latest => latest.game.status === 'ended' ? latest : { ...latest, name })}/>}
     </div>}
+    {profileOpen && game.status !== 'ended' && members[uid] && <RoomProfileSettings character={members[uid].character}
+      background={background} connected={connected} close={() => setProfileOpen(false)} save={async (character, color) => {
+        if (character !== members[uid].character) await set(node(`rooms/${code}/members/${uid}/character`), character)
+        setAppearance(character, color)
+      }}/>}
     {game.status !== 'ended' && <RoomActivities round={room.firstMeeting} disabled={!connected || miniBlocked || miniActive}
       change={activity => changeFirstMeeting(code, room.firstMeeting?.revision ?? 0, activity)}/>}
-    {game.status !== 'ended' && <MealRoulette plan={room.mealRoulette} offset={offset} connected={connected}
+    {game.status !== 'ended' && <MealRoulette plan={room.mealRoulette} roomName={room.name} offset={offset} connected={connected}
       roll={(mode, candidates) => spinMealRoulette(code, mode, room.mealRoulette?.[mode]?.revision ?? 0, candidates)}
       saveDate={date => set(node(`rooms/${code}/mealRoulette/date`), date)}/>}
     {balanceVisible && balance && <BalanceDialog code={code} uid={uid} round={balance} members={members} online={connected}
