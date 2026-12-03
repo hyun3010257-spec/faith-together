@@ -8,6 +8,7 @@ import { isRoomCharacter, type RoomCharacter } from './room-profile'
 import { applyMiniCommand, type MiniCommand } from './mini-game'
 import type { BalanceRound } from './balance-game'
 import { firstMeetingGames, type FirstMeetingGame, type FirstMeetingRound } from './first-meeting'
+import { type MealChoice, type MealMode, type MealRound } from './meal-roulette'
 
 const env = import.meta.env
 const emulator = env.DEV && env.VITE_USE_EMULATORS === 'true'
@@ -107,6 +108,17 @@ export async function changeFirstMeeting(code: string, expectedRevision: number,
     const step = current?.activity === activity ? (current.step + 1) % firstMeetingGames[activity].prompts.length : 0
     return { activity, step, revision: expectedRevision + 1 }
   }, { applyLocally: false })
+}
+
+export async function spinMealRoulette(code: string, mode: MealMode, expectedRevision: number, choices: MealChoice[]) {
+  const result = choices[Math.floor(Math.random() * choices.length)]
+  const candidates = Object.fromEntries(choices.map(id => [id, true]))
+  const startedAt = serverTimestamp()
+  const target = node(`rooms/${code}/mealRoulette/${mode}`)
+  await get(target)
+  await runTransaction(target, (current: MealRound | null) =>
+    (current?.revision ?? 0) === expectedRevision ? { result, candidates, startedAt, revision: expectedRevision + 1 } : undefined,
+  { applyLocally: false })
 }
 
 export async function submitAction(code: string, uid: string, action: Action) {

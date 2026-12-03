@@ -38,6 +38,15 @@ test('rules enforce room isolation, host ownership, turn requests, credit limits
   await assertSucceeds(update(path('host', room), { 'members/guest': { name: '게스트', joinedAt: 2 },
     'members/second': { name: '둘째', joinedAt: 3 }, 'game/current': 'guest', 'game/status': 'playing', 'game/rev': 1 }))
   await assertSucceeds(get(path('guest', room)))
+  const meal = `${room}/mealRoulette`
+  const mealRound = { candidates: { gimbap: true, tteokbokki: true }, result: 'gimbap', revision: 1, startedAt: serverTimestamp() }
+  await assertFails(set(path('outside', `${meal}/menu`), mealRound))
+  await assertFails(set(path('guest', `${meal}/menu`), { ...mealRound, result: 'cafe' }))
+  await assertSucceeds(set(path('guest', `${meal}/menu`), mealRound))
+  await assertFails(set(path('second', `${meal}/menu`), { ...mealRound, revision: 2 }))
+  await assertFails(set(path('outside', `${meal}/date`), '2027-01-17'))
+  await assertFails(set(path('guest', `${meal}/date`), '2027-99-99'))
+  await assertSucceeds(set(path('guest', `${meal}/date`), '2027-01-17'))
   const firstMeeting = `${room}/firstMeeting`
   await assertFails(set(path('outside', firstMeeting), { activity: 'intro', step: 0, revision: 1 }))
   await assertFails(set(path('guest', firstMeeting), { activity: 'bingo', step: 3, revision: 1 }))

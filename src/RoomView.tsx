@@ -1,6 +1,7 @@
 import { RoomAmen } from './RoomAmen'
 import { RoomNickname } from './RoomNickname'
 import { RoomActivities } from './RoomActivities'
+import { MealRoulette } from './MealRoulette'
 import { RoomAvatar } from './RoomAppearance'
 import { JokePanel } from './Amen'
 import { BalanceDialog } from './BalanceDialog'
@@ -16,7 +17,7 @@ import { boardById, topics, type Topic } from './sharing-board'
 import { Opening, QuestionCard, playChime, useClock } from './ui'
 import { Admin, TimerDisplay } from './Admin'
 import { advance, applyAction, bank, boardOptions, cards, eligible, invitedSpeakers, reactions, resetRound, speakerCandidates, speakerPool, type Action, type Card, type Member, type Room } from './game'
-import { changeBalanceRound, changeFirstMeeting, changeRoom, hostInbox, identify, node, remove, serverTimestamp, set, submitAction, trackPresence, watch } from './firebase'
+import { changeBalanceRound, changeFirstMeeting, changeRoom, hostInbox, identify, node, remove, serverTimestamp, set, spinMealRoulette, submitAction, trackPresence, watch } from './firebase'
 
 export type Session = { code: string; uid: string; requested?: boolean }
 type Presence = Record<string, Record<string, number>>
@@ -283,6 +284,9 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
     </div>}
     {game.status !== 'ended' && <RoomActivities round={room.firstMeeting} disabled={!connected || miniBlocked || miniActive}
       change={activity => changeFirstMeeting(code, room.firstMeeting?.revision ?? 0, activity)}/>}
+    {game.status !== 'ended' && <MealRoulette plan={room.mealRoulette} offset={offset} connected={connected}
+      roll={(mode, candidates) => spinMealRoulette(code, mode, room.mealRoulette?.[mode]?.revision ?? 0, candidates)}
+      saveDate={date => set(node(`rooms/${code}/mealRoulette/date`), date)}/>}
     {balanceVisible && balance && <BalanceDialog code={code} uid={uid} round={balance} members={members} online={connected}
       nextDisabled={balancePending} next={() => void startBalance()} close={dismissBalance} nominationNotice={nominationNotice}/>}
     {!connected || (!host && !hostOnline) ? <p className="notice" role="status"><WifiOff size={17} />{!connected ? '인터넷 연결이 복구되면 화면이 갱신돼요.' : '진행자가 다시 연결되면 차례를 이어갈 수 있어요.'}</p> : null}

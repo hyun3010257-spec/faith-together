@@ -45,6 +45,25 @@
             ".validate": "newData.hasChildren(['id','startedAt','revealAt']) && newData.child('id').isString() && newData.child('startedAt').isNumber() && newData.child('revealAt').isNumber() && newData.child('revealAt').val() > newData.child('startedAt').val() && newData.child('revealAt').val() <= newData.child('startedAt').val() + 5000 && newData.parent().child('question/id').isString() && newData.parent().child('question/id').val().matches(/^board-[1-6]-[1-6]$/)"
           }
         },
+        "mealRoulette": {
+          "date": {
+            ".write": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists() && root.child('rooms').child($code).child('game/status').val() !== 'ended' && newData.exists()",
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/)"
+          },
+          "$kind": {
+            ".write": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists() && root.child('rooms').child($code).child('game/status').val() !== 'ended' && ($kind === 'menu' || $kind === 'outing') && ((!data.exists() && newData.child('revision').val() === 1) || (data.exists() && data.child('startedAt').val() + 2500 <= now && newData.child('revision').val() === data.child('revision').val() + 1))",
+            ".validate": "($kind === 'menu' || $kind === 'outing') && newData.hasChildren(['result','candidates','revision','startedAt'])",
+            "result": {
+              ".validate": "newData.isString() && newData.parent().child('candidates').child(newData.val()).val() === true"
+            },
+            "candidates": {
+              "$meal": { ".validate": "newData.val() === true && (($kind === 'menu' && $meal.matches(/^(gimbap|tteokbokki|bibimbap|chicken|jajangmyeon|ramyeon)$/)) || ($kind === 'outing' && $meal.matches(/^(food|cafe)$/)))" }
+            },
+            "startedAt": { ".validate": "newData.isNumber() && (newData.val() === data.val() || (newData.val() <= now && newData.val() >= now - 1000))" },
+            "revision": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
         "firstMeeting": {
           ".write": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists() && root.child('rooms').child($code).child('game/status').val() !== 'ended' && root.child('rooms').child($code).child('game/paused').val() === false && !root.child('rooms').child($code).child('game/question').exists() && !root.child('rooms').child($code).child('game/awaiting').exists() && !root.child('rooms').child($code).child('game/reflectionUntil').exists() && newData.exists()",
           ".validate": "newData.hasChildren(['activity','step','revision']) && ((!data.exists() && newData.child('revision').val() === 1) || (data.exists() && newData.child('revision').val() === data.child('revision').val() + 1) || (newData.child('revision').val() === data.child('revision').val() && newData.child('activity').val() === data.child('activity').val() && newData.child('step').val() === data.child('step').val()))",

@@ -3,6 +3,7 @@ import { boardById, boardCells, speakerCount, revealMs, type BoardRoll } from '.
 import type { BalanceRound } from './balance-game.ts'
 import type { RoomCharacter } from './room-profile.ts'
 import type { FirstMeetingRound } from './first-meeting.ts'
+import type { MealPlan } from './meal-roulette.ts'
 import records from './questions.json' with { type: 'json' }
 import partnerRecords from './partner-questions.json' with { type: 'json' }
 
@@ -41,6 +42,7 @@ export type Timer = { kind: TimerType; end: number; left: number; resume?: boole
 export type Room = {
   balance?: BalanceRound
   firstMeeting?: FirstMeetingRound
+  mealRoulette?: MealPlan
   weeklyPractice?: string
   host: string; name: string; partnerUnlocked?: true; createdAt: number; settings: Settings; game: Game; timer?: Timer;
   mini?: Mini; miniApplied?: string; rouletteUsed?: string[];
