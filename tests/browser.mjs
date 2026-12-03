@@ -247,7 +247,8 @@ try {
   await button(host, '방 이름 바꾸기').click()
   await host.getByLabel('새 방 이름').fill('함께 걷는 셀')
   await button(host, '방 이름 저장').click()
-  for (const page of [host, guest, other]) await visible(page.getByRole('heading', { name: '함께 걷는 셀', exact: true }))
+  await visible(host.getByText('방 이름을 바꿨어요.', { exact: true }))
+  for (const page of [host, guest, other]) await visible(page.locator('.room-heading h1').filter({ hasText: '함께 걷는 셀' }))
   for (const page of [host, guest, other]) {
     assert.equal(await page.locator('.sharing-grid td').count(), 36)
     assert.equal(await button(page, '주사위 굴리기').count(), 0)
