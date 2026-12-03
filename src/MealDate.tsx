@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, Shuffle } from 'lucide-react'
-import { rouletteOptions, type MealPlan } from './meal-roulette'
+import { mealOption, type MealPlan } from './meal-roulette'
 import { MealShareImage } from './MealShareImage'
 
 const weekdays = ['일', '월', '화', '수', '목', '금', '토']
@@ -10,8 +10,9 @@ const monthOf = (iso?: string) => {
   return new Date(date.getFullYear(), date.getMonth(), 1)
 }
 
-export function MealDate({ plan, roomName, connected, saveDate }: {
+export function MealDate({ plan, roomName, connected, saveDate, saveLocation }: {
   plan?: MealPlan; roomName: string; connected: boolean; saveDate: (date: string) => Promise<void>
+  saveLocation: (location: string) => Promise<void>
 }) {
   const [month, setMonth] = useState(() => monthOf(plan?.date))
   const [draft, setDraft] = useState<string>()
@@ -20,14 +21,19 @@ export function MealDate({ plan, roomName, connected, saveDate }: {
   const [current, setCurrent] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
+  const [locationDraft, setLocationDraft] = useState<string>()
+  const [savingLocation, setSavingLocation] = useState(false)
+  const [locationError, setLocationError] = useState(false)
   const active = useRef(false)
   const timer = useRef<number | undefined>(undefined)
   const date = draft ?? plan?.date ?? ''
   const year = month.getFullYear()
   const monthNumber = month.getMonth()
   const days = new Date(year, monthNumber + 1, 0).getDate()
-  const menu = plan?.menu && rouletteOptions[plan.menu.result].name
-  const outing = plan?.outing && rouletteOptions[plan.outing.result].name
+  const menu = plan?.menu && mealOption(plan.menu.result, plan).name
+  const outing = plan?.outing && mealOption(plan.outing.result, plan).name
+  const location = plan?.location ?? ''
+  const locationInput = locationDraft ?? location
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   function pick(day: string) {
@@ -69,6 +75,15 @@ export function MealDate({ plan, roomName, connected, saveDate }: {
       step++
     }
     tick()
+  }
+
+  async function submitLocation() {
+    if (!connected || savingLocation || locationInput.trim() === location) return
+    setSavingLocation(true)
+    setLocationError(false)
+    try { await saveLocation(locationInput.trim()); setLocationDraft(undefined) }
+    catch { setLocationError(true) }
+    finally { setSavingLocation(false) }
   }
 
   return <section className="meal-calendar" aria-labelledby="meal-calendar-title">
@@ -114,7 +129,14 @@ export function MealDate({ plan, roomName, connected, saveDate }: {
     </>}
     {plan?.date && <p role="status">정한 날짜 · <time dateTime={plan.date}>{plan.date}</time></p>}
     {error && <p className="notice" role="alert">날짜를 저장하지 못했어요. 다시 시도해 주세요.</p>}
-    {plan?.date && <MealShareImage key={JSON.stringify([roomName, plan.date, menu, outing])}
-      roomName={roomName} date={plan.date} menu={menu} outing={outing}/>}
+    <form className="meal-date" onSubmit={event => { event.preventDefault(); void submitLocation() }}>
+      <label>모임 장소 (선택)<input value={locationInput} maxLength={80} placeholder="예: 교회 1층 카페" disabled={savingLocation}
+        onChange={event => setLocationDraft(event.target.value)}/></label>
+      <button type="submit" className="secondary" disabled={!connected || savingLocation || locationInput.trim() === location}>장소 저장</button>
+    </form>
+    {location && <p role="status">정한 장소 · {location}</p>}
+    {locationError && <p className="notice" role="alert">장소를 저장하지 못했어요. 다시 시도해 주세요.</p>}
+    {plan?.date && <MealShareImage key={JSON.stringify([roomName, plan.date, menu, outing, location])}
+      roomName={roomName} date={plan.date} menu={menu} outing={outing} location={location}/>}
   </section>
 }

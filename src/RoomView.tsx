@@ -300,7 +300,9 @@ export function RoomView({ session, leave, background, setAppearance }: {
       change={activity => changeFirstMeeting(code, room.firstMeeting?.revision ?? 0, activity)}/>}
     {game.status !== 'ended' && <MealRoulette plan={room.mealRoulette} roomName={room.name} offset={offset} connected={connected}
       roll={(mode, candidates) => spinMealRoulette(code, mode, room.mealRoulette?.[mode]?.revision ?? 0, candidates)}
-      saveDate={date => set(node(`rooms/${code}/mealRoulette/date`), date)}/>}
+      saveDate={date => set(node(`rooms/${code}/mealRoulette/date`), date)}
+      saveLocation={location => set(node(`rooms/${code}/mealRoulette/location`), location || null)}
+      addSuggestion={(id, name) => set(node(`rooms/${code}/mealRoulette/suggestions/${id}`), name)}/>}
     {balanceVisible && balance && <BalanceDialog code={code} uid={uid} round={balance} members={members} online={connected}
       nextDisabled={balancePending} next={() => void startBalance()} close={dismissBalance} nominationNotice={nominationNotice}/>}
     {!connected || (!host && !hostOnline) ? <p className="notice" role="status"><WifiOff size={17} />{!connected ? '인터넷 연결이 복구되면 화면이 갱신돼요.' : '진행자가 다시 연결되면 차례를 이어갈 수 있어요.'}</p> : null}

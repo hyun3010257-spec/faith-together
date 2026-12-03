@@ -11,8 +11,24 @@ export type MealId = keyof typeof mealMenu
 export const mealIds = Object.keys(mealMenu) as MealId[]
 export const outingOptions = { food: { name: '음식', color: '#ffd1a6' }, cafe: { name: '카페', color: '#cce4d0' } } as const
 export const rouletteOptions = { ...mealMenu, ...outingOptions }
-export type MealChoice = keyof typeof rouletteOptions
+export type CustomMealId = `custom-${string}`
+export type MealChoice = keyof typeof rouletteOptions | CustomMealId
 export type MealMode = 'menu' | 'outing'
 export const mealSpinMs = 2500
 export type MealRound = { result: MealChoice; candidates: Partial<Record<MealChoice, true>>; revision: number; startedAt: number }
-export type MealPlan = Partial<Record<MealMode, MealRound>> & { date?: string }
+export type MealPlan = Partial<Record<MealMode, MealRound>> & {
+  date?: string; location?: string; suggestions?: Partial<Record<CustomMealId, string>>
+}
+
+const suggestionColors = ['#f6dda6', '#ddd1ef', '#c8e5f2', '#c3e3c5', '#ffd1c6']
+
+export function customMealId(name: string): CustomMealId {
+  const bytes = new TextEncoder().encode(name.toLowerCase())
+  return `custom-${btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
+}
+
+export function mealOption(id: MealChoice, plan?: MealPlan) {
+  if (id in rouletteOptions) return rouletteOptions[id as keyof typeof rouletteOptions]
+  const index = Array.from(id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % suggestionColors.length
+  return { name: plan?.suggestions?.[id as CustomMealId] ?? '직접 추가한 메뉴', color: suggestionColors[index] }
+}

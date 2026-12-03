@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Download, ImagePlus, Share2 } from 'lucide-react'
 
-type ShareDetails = { roomName: string; date: string; menu?: string; outing?: string }
+type ShareDetails = { roomName: string; date: string; menu?: string; outing?: string; location?: string }
 const koreanDate = new Intl.DateTimeFormat('ko-KR', {
   year: 'numeric', month: 'long', day: 'numeric', weekday: 'long', timeZone: 'UTC',
 })
 
-async function makeShareFile({ roomName, date, menu, outing }: ShareDetails) {
+async function makeShareFile({ roomName, date, menu, outing, location }: ShareDetails) {
   const canvas = document.createElement('canvas')
   canvas.width = 1080
   canvas.height = 860
@@ -46,7 +46,8 @@ async function makeShareFile({ roomName, date, menu, outing }: ShareDetails) {
   ctx.stroke()
   line('함께 갈 날짜', 373, 36, 700, '#516956')
   line(koreanDate.format(new Date(`${date}T12:00:00Z`)), 470, 57, 800, '#21362a')
-  if (outing || menu) line([outing && `음식·카페  ${outing}`, menu && `뽑힌 메뉴  ${menu}`].filter(Boolean).join('   ·   '), 594, 38, 700, '#51442e')
+  if (location) line(`장소  ${location}`, 546, 40, 700, '#21362a')
+  if (outing || menu) line([outing && `음식·카페  ${outing}`, menu && `뽑힌 메뉴  ${menu}`].filter(Boolean).join('   ·   '), location ? 620 : 594, 38, 700, '#51442e')
   line('우리, 믿음으로 잇다', 704, 34, 700, '#516956')
 
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => {
@@ -91,7 +92,7 @@ export function MealShareImage(details: ShareDetails) {
     {!output ? <button type="button" className="secondary" disabled={creating} onClick={create}>
       <ImagePlus size={17}/> {creating ? '이미지 만드는 중…' : '공유 이미지 만들기'}
     </button> : <>
-      <img src={output.url} alt={`${details.roomName}, 함께 갈 날짜 ${details.date} 공유 이미지`} width="1080" height="860"/>
+      <img src={output.url} alt={`${details.roomName}, 함께 갈 날짜 ${details.date}${details.location ? `, 장소 ${details.location}` : ''} 공유 이미지`} width="1080" height="860"/>
       <div className="button-row">
         <button type="button" className="primary" onClick={share}><Share2 size={17}/> 카카오톡으로 공유</button>
         <a className="secondary meal-image-download" href={output.url} download={output.file.name}><Download size={17}/> 이미지 저장</a>

@@ -46,6 +46,16 @@
           }
         },
         "mealRoulette": {
+          "location": {
+            ".write": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists() && root.child('rooms').child($code).child('game/status').val() !== 'ended'",
+            ".validate": "newData.isString() && newData.val().length <= 80 && newData.val().matches(/^.+$/) && !newData.val().matches(/^ .*|.* $/)"
+          },
+          "suggestions": {
+            "$id": {
+              ".write": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists() && root.child('rooms').child($code).child('game/status').val() !== 'ended' && !data.exists() && newData.exists()",
+              ".validate": "$id.matches(/^custom-[A-Za-z0-9_-]{2,128}$/) && newData.isString() && newData.val().length <= 24 && newData.val().matches(/^.+$/) && !newData.val().matches(/^ .*|.* $/)"
+            }
+          },
           "date": {
             ".write": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists() && root.child('rooms').child($code).child('game/status').val() !== 'ended' && newData.exists()",
             ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/)"
@@ -57,7 +67,7 @@
               ".validate": "newData.isString() && newData.parent().child('candidates').child(newData.val()).val() === true"
             },
             "candidates": {
-              "$meal": { ".validate": "newData.val() === true && (($kind === 'menu' && $meal.matches(/^(gimbap|tteokbokki|bibimbap|chicken|jajangmyeon|ramyeon)$/)) || ($kind === 'outing' && $meal.matches(/^(food|cafe)$/)))" }
+              "$meal": { ".validate": "newData.val() === true && (($kind === 'menu' && ($meal.matches(/^(gimbap|tteokbokki|bibimbap|chicken|jajangmyeon|ramyeon)$/) || root.child('rooms').child($code).child('mealRoulette/suggestions').child($meal).isString())) || ($kind === 'outing' && $meal.matches(/^(food|cafe)$/)))" }
             },
             "startedAt": { ".validate": "newData.isNumber() && (newData.val() === data.val() || (newData.val() <= now && newData.val() >= now - 1000))" },
             "revision": { ".validate": "newData.isNumber()" },

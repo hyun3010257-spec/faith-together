@@ -39,7 +39,17 @@ test('rules enforce room isolation, host ownership, turn requests, credit limits
     'members/second': { name: '둘째', joinedAt: 3 }, 'game/current': 'guest', 'game/status': 'playing', 'game/rev': 1 }))
   await assertSucceeds(get(path('guest', room)))
   const meal = `${room}/mealRoulette`
-  const mealRound = { candidates: { gimbap: true, tteokbokki: true }, result: 'gimbap', revision: 1, startedAt: serverTimestamp() }
+  const suggestion = `${meal}/suggestions/custom-cGl6emE`
+  await assertFails(set(path('outside', suggestion), '피자'))
+  await assertFails(set(path('guest', suggestion), ' '.repeat(3)))
+  await assertSucceeds(set(path('guest', suggestion), '피자'))
+  await assertFails(set(path('second', suggestion), '초밥'))
+  await assertFails(set(path('second', suggestion), null))
+  await assertFails(set(path('outside', `${meal}/location`), '교회'))
+  await assertFails(set(path('guest', `${meal}/location`), ' '.repeat(3)))
+  await assertSucceeds(set(path('guest', `${meal}/location`), '교회 1층'))
+  await assertSucceeds(set(path('second', `${meal}/location`), null))
+  const mealRound = { candidates: { gimbap: true, 'custom-cGl6emE': true }, result: 'custom-cGl6emE', revision: 1, startedAt: serverTimestamp() }
   await assertFails(set(path('outside', `${meal}/menu`), mealRound))
   await assertFails(set(path('guest', `${meal}/menu`), { ...mealRound, result: 'cafe' }))
   await assertSucceeds(set(path('guest', `${meal}/menu`), mealRound))
