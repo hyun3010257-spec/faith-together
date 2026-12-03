@@ -1,5 +1,6 @@
 import { RoomAmen } from './RoomAmen'
 import { RoomNickname } from './RoomNickname'
+import { RoomAvatar } from './RoomAppearance'
 import { JokePanel } from './Amen'
 import { BalanceDialog } from './BalanceDialog'
 import { nextBalanceRound } from './balance-game'
@@ -273,8 +274,12 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
         <button type="button" className="secondary" disabled={!connected || balancePending} onClick={openBalance}><Waves size={17}/> 밸런스 게임</button></>}<span className="badge"><Users size={15} /> {roster.length}명</span>
         <button className="secondary" onClick={leave}><DoorOpen size={17} /> 홈</button></div>
     </header>
-    {game.status !== 'ended' && members[uid] && <RoomNickname name={members[uid].name} connected={connected}
-      save={name => set(node(`rooms/${code}/members/${uid}/name`), name)}/>}
+    {game.status !== 'ended' && members[uid] && <div className="room-self">
+      <RoomAvatar name={members[uid].name} character={members[uid].character}/>
+      <strong>{members[uid].name}</strong>
+      <RoomNickname name={members[uid].name} connected={connected}
+        save={name => set(node(`rooms/${code}/members/${uid}/name`), name)}/>
+    </div>}
     {balanceVisible && balance && <BalanceDialog code={code} uid={uid} round={balance} members={members} online={connected}
       nextDisabled={balancePending} next={() => void startBalance()} close={dismissBalance} nominationNotice={nominationNotice}/>}
     {!connected || (!host && !hostOnline) ? <p className="notice" role="status"><WifiOff size={17} />{!connected ? '인터넷 연결이 복구되면 화면이 갱신돼요.' : '진행자가 다시 연결되면 차례를 이어갈 수 있어요.'}</p> : null}
@@ -295,7 +300,7 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
       <Opening />
       <div className={host ? 'lobby-grid' : 'lobby-grid single'}>
         <section className="panel"><div className="section-head"><h2>대기실</h2><span className="badge">{Object.keys(ready).filter(id => members[id]).length}명 준비</span></div>
-          <ul className="roster">{roster.map(([id, member]) => <li key={id}><span className="avatar">{Array.from(member.name)[0]}</span><span className="member-name">{member.name}{id === room.host && <small>진행자</small>}</span><span className="presence"><i className={presence[id] ? 'status-dot online' : 'status-dot'} />{presence[id] ? '접속' : '오프라인'}</span>{ready[id] && <Check size={17} aria-label="준비 완료" />}</li>)}</ul>
+          <ul className="roster">{roster.map(([id, member]) => <li key={id}><RoomAvatar name={member.name} character={member.character}/><span className="member-name">{member.name}{id === room.host && <small>진행자</small>}</span><span className="presence"><i className={presence[id] ? 'status-dot online' : 'status-dot'} />{presence[id] ? '접속' : '오프라인'}</span>{ready[id] && <Check size={17} aria-label="준비 완료" />}</li>)}</ul>
           <div className="button-row spaced"><button className="secondary" disabled={!available} onClick={() => void run(() => ready[uid] ? remove(node(`ready/${code}/${uid}`)) : set(node(`ready/${code}/${uid}`), true))}>{ready[uid] ? '준비 취소' : '준비 완료'}</button>
             {host && <button className="primary" disabled={!available || miniActive} onClick={() => { const seed = Math.random(); void edit(latest => latest.game.status === 'lobby' && !miniBusy(latest.mini) ? resetRound(latest, seed) : latest) }}><Play size={16} /> 모임 시작</button>}</div>
         </section>

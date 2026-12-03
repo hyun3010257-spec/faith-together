@@ -21,6 +21,10 @@
             "joinedAt": {
               ".validate": "newData.isNumber()"
             },
+            "character": {
+              ".write": "auth != null && auth.uid === $uid && data.parent().exists() && newData.isString() && (root.child('rooms').child($code).child('game/status').val() === 'lobby' || root.child('rooms').child($code).child('game/status').val() === 'playing')",
+              ".validate": "newData.isString() && newData.val().matches(/^(amen|thanks|grow|gospel|shalom|word)$/)"
+            },
             "$other": {
               ".validate": false
             }
@@ -83,6 +87,9 @@
           },
           "at": {
             ".validate": "newData.isNumber() && newData.val() >= now - 10000 && newData.val() <= now"
+          },
+          "character": {
+            ".validate": "newData.isString() && newData.val().matches(/^(amen|thanks|grow|gospel|shalom|word)$/)"
           },
           "$other": {
             ".validate": false

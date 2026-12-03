@@ -7,6 +7,8 @@ import { Cards, CardIcon, QuestionCard, audioPreferences, playChime, setBackgrou
 import { defaults, levels, validName, type Card, type Level, type Question } from './game'
 import { codePattern, configured, createRoom, identify, requestJoin } from './firebase'
 import { RoomView, type Session } from './RoomView'
+import { RoomAppearance } from './RoomAppearance'
+import { isRoomCharacter, roomBackgroundIds, roomBackgrounds, type RoomBackground, type RoomCharacter } from './room-profile'
 import { HiddenFish, HomeEggDialog, MustardSeed, useHomeEggs } from './EasterEggs'
 
 import { HomeSharingBoard } from './SharingBoard'
@@ -26,6 +28,12 @@ export function App() {
   const [audio, setAudio] = useState(() => ({ ...audioPreferences(), music: false }))
   const [formCode, setCode] = useState(initialCode)
   const [nickname, setNickname] = useState('')
+  const [character, setCharacter] = useState<RoomCharacter>(() => {
+    const saved = localStorage.getItem('faith.room.character')
+    return isRoomCharacter(saved) ? saved : 'amen'
+  })
+  const [background, setBackgroundColor] = useState<RoomBackground>(() =>
+    roomBackgroundIds.find(id => id === localStorage.getItem('faith.room.background')) ?? 'cream')
   const [roomName, setRoomName] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -36,6 +44,10 @@ export function App() {
     document.documentElement.toggleAttribute('data-dark', dark)
     localStorage.setItem('faith.theme', dark ? 'dark' : 'light')
   }, [dark])
+  useEffect(() => {
+    document.documentElement.style.setProperty('--room-bg', roomBackgrounds[background][dark ? 'dark' : 'light'])
+    localStorage.setItem('faith.room.background', background)
+  }, [background, dark])
   function go(target: Page) {
     setError('')
     setPage(target)
@@ -54,14 +66,15 @@ export function App() {
     setBusy(true)
     try {
       let next: Session
-      if (page === 'create') next = await createRoom(roomName, nickname)
+      if (page === 'create') next = await createRoom(roomName, nickname, character)
       else {
         if (!codePattern.test(formCode) || !validName(nickname)) throw new Error('참여 코드 6자리와 닉네임을 확인해 주세요.')
         const uid = await identify()
-        await requestJoin(formCode, uid, nickname)
+        await requestJoin(formCode, uid, nickname, character)
         next = { code: formCode, uid, requested: true }
       }
       localStorage.setItem('faith.room', JSON.stringify(next))
+      localStorage.setItem('faith.room.character', character)
       setSession(next)
     } catch (e) {
       setError(/permission.denied/i.test(String(e)) ? '입장할 수 없어요. 코드와 모임방의 입장 상태를 확인해 주세요.' : e instanceof Error ? e.message : '다시 시도해 주세요.')
@@ -144,6 +157,8 @@ export function App() {
             {page === 'create' ? <label>모임 이름<input required maxLength={20} value={roomName} onChange={e => setRoomName(e.target.value)} placeholder="청년 신앙 나눔" /></label> :
               <label>참여 코드<input required autoCapitalize="characters" autoComplete="off" maxLength={6} value={formCode} onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="6자리 참여 코드" /></label>}
             <label>닉네임<input required autoComplete="nickname" maxLength={20} value={nickname} onChange={e => setNickname(e.target.value)} placeholder="함께 부를 이름" /></label>
+            <RoomAppearance character={character} background={background} onCharacter={setCharacter}
+              onBackground={setBackgroundColor} disabled={busy}/>
             {(!configured || error) && <p className="notice" role="status">{error || '실시간 모임을 열려면 배포 환경에 Firebase를 연결해 주세요. 개인 연습은 바로 이용할 수 있어요.'}</p>}
             <button className="primary" disabled={busy || !configured}>{busy ? '연결 중…' : page === 'create' ? '모임방 만들기' : '입장하기'}</button>
           </form>

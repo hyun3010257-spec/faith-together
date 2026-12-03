@@ -3,7 +3,8 @@ import { connectAuthEmulator, getAuth, signInAnonymously } from 'firebase/auth'
 import { connectDatabaseEmulator, getDatabase, ref, onValue, onChildAdded, onChildChanged,
   onDisconnect, push, remove, runTransaction, set, get, serverTimestamp, update } from 'firebase/database'
 import type { DatabaseReference } from 'firebase/database'
-import { applyAction, makeRoom, validName, type Action, type Room } from './game'
+import { applyAction, makeRoom, validName, type Action, type Member, type Room } from './game'
+import { isRoomCharacter, type RoomCharacter } from './room-profile'
 import { applyMiniCommand, type MiniCommand } from './mini-game'
 import type { BalanceRound } from './balance-game'
 
@@ -47,7 +48,7 @@ export const watch = <T,>(path: string, receive: (value: T | null) => void, fail
   onValue(node(path), snapshot => receive(snapshot.val()), fail)
 export { set, remove, serverTimestamp }
 
-export async function createRoom(name: string, nickname: string) {
+export async function createRoom(name: string, nickname: string, character?: RoomCharacter) {
   if (!validName(name) || !validName(nickname)) throw new Error('모임 이름과 닉네임은 1~20자로 입력해 주세요.')
   const uid = await identify()
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -55,7 +56,7 @@ export async function createRoom(name: string, nickname: string) {
     const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), n => alphabet[n % 32]).join('')
     try {
       // The create-only rule is the collision guard. Colliding rooms cannot be read.
-      await set(roomRef(code), makeRoom(uid, name.trim(), nickname.trim(), serverTimestamp() as unknown as number))
+      await set(roomRef(code), makeRoom(uid, name.trim(), nickname.trim(), serverTimestamp() as unknown as number, character))
       return { code, uid }
     } catch (error) {
       if (i === 5 || !String(error).toLowerCase().includes('permission_denied')) throw error
@@ -64,11 +65,18 @@ export async function createRoom(name: string, nickname: string) {
   throw new Error('참여 코드를 만들 수 없어요.')
 }
 
-export async function requestJoin(code: string, uid: string, name: string) {
+export async function requestJoin(code: string, uid: string, name: string, character?: RoomCharacter) {
   if (!codePattern.test(code) || !validName(name)) throw new Error('참여 코드와 닉네임을 확인해 주세요.')
-  if ((await get(node(`rooms/${code}/members/${uid}`))).exists()) return
+  const memberRef = node(`rooms/${code}/members/${uid}`)
+  const member = (await get(memberRef)).val() as Member | null
+  if (member) {
+    if (character && member.character !== character && (await get(node(`rooms/${code}/game/status`))).val() !== 'ended') {
+      await set(node(`rooms/${code}/members/${uid}/character`), character)
+    }
+    return
+  }
   const request = node(`joins/${code}/${uid}`)
-  if (!(await get(request)).exists()) await set(request, { name: name.trim(), at: serverTimestamp() })
+  if (!(await get(request)).exists()) await set(request, { name: name.trim(), at: serverTimestamp(), ...(character ? { character } : {}) })
 }
 
 export async function changeRoom(code: string, edit: (room: Room) => Room) {
@@ -124,11 +132,12 @@ export function hostInbox(code: string, host: string, report: (error: unknown) =
     const changed = onChildChanged(target, receive, report)
     return () => { added(); changed() }
   }
-  const stopJoin = inbox<{ name: string; at: number }>(`joins/${code}`, (uid, request) => changeRoom(code, room => {
+  const stopJoin = inbox<{ name: string; at: number; character?: unknown }>(`joins/${code}`, (uid, request) => changeRoom(code, room => {
     if (room.host !== host || room.game.status === 'ended' || room.settings.locked ||
         room.banned?.[uid] || room.members[uid] || Object.keys(room.members).length >= room.settings.limit ||
         !validName(request.name)) return room
-    return { ...room, members: { ...room.members, [uid]: { name: request.name, joinedAt: request.at } },
+    const character = isRoomCharacter(request.character) ? request.character : undefined
+    return { ...room, members: { ...room.members, [uid]: { name: request.name, joinedAt: request.at, ...(character ? { character } : {}) } },
       admitted: { ...room.admitted, [uid]: true } }
   }))
   const stopActions = inbox<Action>(`actions/${code}`, async (uid, action) => {

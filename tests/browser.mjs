@@ -128,6 +128,8 @@ try {
   await button(host, '모임방 만들기').click()
   await host.getByLabel('모임 이름').fill('브라우저 통합 테스트')
   await host.getByLabel('닉네임').fill('진행자')
+  await host.getByText('새싹이', { exact: true }).click()
+  await host.getByText('민트', { exact: true }).click()
   await button(host, '모임방 만들기').click()
   await visible(host.getByRole('heading', { name: '대기실' }))
   const invitation = await host.getByLabel('참여 링크').inputValue()
@@ -151,11 +153,23 @@ try {
       await page.getByLabel('참여 코드').fill(code)
     } else assert.equal(await page.getByLabel('참여 코드').inputValue(), code)
     await page.getByLabel('닉네임').fill(name)
+    if (!manual) {
+      await page.getByText('복음이', { exact: true }).click()
+      await page.getByRole('group', { name: '내 화면 배경색' }).getByText('하늘', { exact: true }).click()
+    }
     await button(page, '입장하기').click()
     await visible(page.getByRole('heading', { name: '대기실' }))
     await button(page, '준비 완료').click()
   }
   await Promise.all([join(guest, decoded.data, '하늘', false), join(other, base, '바다', true)])
+  for (const page of [host, guest, other]) {
+    await visible(page.locator('ul.roster [data-character="grow"]'))
+    await visible(page.locator('ul.roster [data-character="gospel"]'))
+  }
+  const background = page => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+  assert.deepEqual(await Promise.all([host, guest, other].map(background)), [
+    'rgb(231, 244, 233)', 'rgb(229, 241, 250)', 'rgb(248, 247, 240)',
+  ])
   await button(guest, '내 닉네임 바꾸기').click()
   assert.equal(await guest.getByLabel('새 닉네임').inputValue(), '하늘')
   await guest.getByLabel('새 닉네임').fill('  새하늘  ')
@@ -163,6 +177,8 @@ try {
   for (const page of [host, guest, other]) await visible(page.getByRole('list').getByText('새하늘', { exact: true }))
   await guest.reload()
   await visible(guest.getByRole('list').getByText('새하늘', { exact: true }))
+  await visible(guest.locator('ul.roster [data-character="gospel"]'))
+  assert.equal(await background(guest), 'rgb(229, 241, 250)')
   await button(guest, '내 닉네임 바꾸기').click()
   await guest.getByLabel('새 닉네임').fill('하늘')
   await button(guest, '닉네임 저장').click()

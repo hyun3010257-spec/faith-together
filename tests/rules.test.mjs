@@ -32,7 +32,8 @@ test('rules enforce room isolation, host ownership, turn requests, credit limits
   await assertFails(set(path('outsider', `${join}/guest`), { name: '도용', at: serverTimestamp() }))
   await assertFails(set(path('guest', `${join}/guest`), { name: ' '.repeat(21), at: serverTimestamp() }))
   await assertFails(set(path('guest', `${join}/guest`), { name: ' 게스트 ', at: serverTimestamp() }))
-  await assertSucceeds(set(path('guest', `${join}/guest`), { name: '게스트', at: serverTimestamp() }))
+  await assertFails(set(path('guest', `${join}/guest`), { name: '게스트', at: serverTimestamp(), character: 'invalid' }))
+  await assertSucceeds(set(path('guest', `${join}/guest`), { name: '게스트', at: serverTimestamp(), character: 'gospel' }))
   await assertFails(get(path('outside', `${join}/guest`)))
   await assertSucceeds(update(path('host', room), { 'members/guest': { name: '게스트', joinedAt: 2 },
     'members/second': { name: '둘째', joinedAt: 3 }, 'game/current': 'guest', 'game/status': 'playing', 'game/rev': 1 }))
@@ -45,6 +46,10 @@ test('rules enforce room isolation, host ownership, turn requests, credit limits
   await assertFails(set(path('guest', guestName), null))
   await assertFails(set(path('guest', `${room}/members/guest/joinedAt`), 4))
   await assertSucceeds(set(path('guest', guestName), '새 닉네임'))
+  const guestCharacter = `${room}/members/guest/character`
+  await assertFails(set(path('second', guestCharacter), 'word'))
+  await assertFails(set(path('guest', guestCharacter), 'invalid'))
+  await assertSucceeds(set(path('guest', guestCharacter), 'grow'))
   await assertFails(set(path('guest', `${room}/game/remaining`), 5))
   await assertFails(set(path('guest', `${room}/weeklyPractice`), '이번 주 함께 기도하기'))
   await assertSucceeds(set(path('host', `${room}/weeklyPractice`), '이번 주 함께 기도하기'))
