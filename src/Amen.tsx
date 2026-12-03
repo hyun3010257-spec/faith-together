@@ -5,6 +5,7 @@ import { CharacterArt, characters, type Character, type CharacterPose } from './
 import type { Mood } from './AmenArt'
 import { StageCard } from './StageCard'
 import { chanbitTrack } from './chanbit-track'
+import { ChanbitScore } from './ChanbitScore'
 import { drawPerformance, stageActs, type Performance, type StageAct } from './stage-music'
 import { fetchKoreanVoice, playJokeBeat, startVoice, voiceDuration } from './korean-voice'
 import { soundContext } from './ui'
@@ -198,14 +199,12 @@ export function JokePanel({ showRapTrack = false }: { showRapTrack?: boolean }) 
     return () => audio?.pause()
   }, [showRapTrack])
   const icons = { yechan: Mic2, dancer: Music2, dj: Headphones }
-  const acts = (Object.keys(stageActs) as StageAct[]).filter(act => !showRapTrack || act !== 'yechan')
+  const acts = Object.keys(stageActs) as StageAct[]
   function openStage(act: StageAct) {
     rapAudio.current?.pause()
     setJoke(undefined)
     setPerformance(drawPerformance(act, performance))
   }
-  const stage = performance && <StageCard key={performance.id} performance={performance} change={setPerformance} close={() => setPerformance(undefined)}/>
-  const separateStage = showRapTrack && performance?.act === 'yechan'
   return <>
     <section className="panel amen-jokes">
       <h2>랜덤 아재개그</h2>
@@ -224,16 +223,17 @@ export function JokePanel({ showRapTrack = false }: { showRapTrack?: boolean }) 
         })}
       </div>
       {joke && <Joke key={joke.id} value={joke} audio={jokeAudio} onDone={() => setJoke(undefined)}/>}
-      {!separateStage && stage}
+      {performance && <StageCard key={performance.id} performance={performance} change={setPerformance} close={() => setPerformance(undefined)}/>}
     </section>
     {showRapTrack && <section className="panel room-rap">
       <h2><Mic2 size={20}/> 찬빛 랩 듣기</h2>
       <p>〈{chanbitTrack.title}〉</p>
       <audio ref={rapAudio} controls preload="none" aria-label={`찬빛 랩 ${chanbitTrack.title}`}
         src={`${import.meta.env.BASE_URL}voices/${chanbitTrack.file}`} onPlay={() => { setJoke(undefined); setPerformance(undefined) }}/>
-      <details><summary>가사 보기</summary>{chanbitTrack.verses.map(verse => <p key={verse}>{verse}</p>)}</details>
-      <button type="button" className="secondary" onClick={() => openStage('yechan')}>MC 찬빛 랩 보기</button>
-      {separateStage && stage}
+      <details><summary>가사 보기</summary>
+        {chanbitTrack.verses.map(verse => <p key={verse}>{verse}</p>)}
+        <ChanbitScore/>
+      </details>
     </section>}
   </>
 }
