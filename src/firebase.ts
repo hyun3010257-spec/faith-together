@@ -7,6 +7,7 @@ import { applyAction, makeRoom, validName, type Action, type Member, type Room }
 import { isRoomCharacter, type RoomCharacter } from './room-profile'
 import { applyMiniCommand, type MiniCommand } from './mini-game'
 import type { BalanceRound } from './balance-game'
+import { firstMeetingGames, type FirstMeetingGame, type FirstMeetingRound } from './first-meeting'
 
 const env = import.meta.env
 const emulator = env.DEV && env.VITE_USE_EMULATORS === 'true'
@@ -96,6 +97,16 @@ export async function changeBalanceRound(code: string, expectedId: string | unde
   await get(target)
   await runTransaction(target, current => (current?.id ?? undefined) === expectedId ? next : undefined,
     { applyLocally: false })
+}
+
+export async function changeFirstMeeting(code: string, expectedRevision: number, activity: FirstMeetingGame) {
+  const target = node(`rooms/${code}/firstMeeting`)
+  await get(target)
+  await runTransaction(target, (current: FirstMeetingRound | null) => {
+    if ((current?.revision ?? 0) !== expectedRevision) return undefined
+    const step = current?.activity === activity ? (current.step + 1) % firstMeetingGames[activity].prompts.length : 0
+    return { activity, step, revision: expectedRevision + 1 }
+  }, { applyLocally: false })
 }
 
 export async function submitAction(code: string, uid: string, action: Action) {

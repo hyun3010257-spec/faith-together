@@ -2,6 +2,7 @@ import { miniBusy, removeMiniPlayer, type Mini } from './mini-game.ts'
 import { boardById, boardCells, speakerCount, revealMs, type BoardRoll } from './sharing-board.ts'
 import type { BalanceRound } from './balance-game.ts'
 import type { RoomCharacter } from './room-profile.ts'
+import type { FirstMeetingRound } from './first-meeting.ts'
 import records from './questions.json' with { type: 'json' }
 import partnerRecords from './partner-questions.json' with { type: 'json' }
 
@@ -39,6 +40,7 @@ export type Game = {
 export type Timer = { kind: TimerType; end: number; left: number; resume?: boolean }
 export type Room = {
   balance?: BalanceRound
+  firstMeeting?: FirstMeetingRound
   weeklyPractice?: string
   host: string; name: string; partnerUnlocked?: true; createdAt: number; settings: Settings; game: Game; timer?: Timer;
   mini?: Mini; miniApplied?: string; rouletteUsed?: string[];

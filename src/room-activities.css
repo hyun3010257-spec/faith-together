@@ -1,0 +1,16 @@
+.room-activities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; margin: 10px 0 16px; }
+.room-activity { border-top: 4px solid #83aa76; }
+.gospel-activity { border-top-color: #9d91c8; }
+.room-activity h2 { margin: 0; }
+.room-activity p { margin: 7px 0; }
+.activity-toggle { justify-content: flex-start; text-align: left; width: 100%; padding: 4px 0; font: inherit; }
+.cell-activity-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.room-activity button[aria-pressed="true"] { border-color: var(--green); color: var(--green); background: var(--soft); opacity: 1; }
+.cell-activity-content { margin: 10px 0; padding: 12px; border-radius: 12px; background: var(--soft); }
+.cell-activity-content h3 { margin: 0 0 6px; }
+.cell-activity-content .cell-activity-prompt { border-left: 3px solid var(--green); padding: 3px 8px; font-weight: 750; }
+.cell-activity-nav { margin-top: 10px; }
+.cell-bingo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.cell-bingo button { font-size: .79rem; min-height: 58px; padding: 4px; overflow-wrap: anywhere; }
+.room-activity details { margin: 8px 0; }
+@media (max-width: 650px) { .room-activities { grid-template-columns: minmax(0, 1fr); } }

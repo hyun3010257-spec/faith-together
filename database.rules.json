@@ -45,6 +45,14 @@
             ".validate": "newData.hasChildren(['id','startedAt','revealAt']) && newData.child('id').isString() && newData.child('startedAt').isNumber() && newData.child('revealAt').isNumber() && newData.child('revealAt').val() > newData.child('startedAt').val() && newData.child('revealAt').val() <= newData.child('startedAt').val() + 5000 && newData.parent().child('question/id').isString() && newData.parent().child('question/id').val().matches(/^board-[1-6]-[1-6]$/)"
           }
         },
+        "firstMeeting": {
+          ".write": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists() && root.child('rooms').child($code).child('game/status').val() !== 'ended' && root.child('rooms').child($code).child('game/paused').val() === false && !root.child('rooms').child($code).child('game/question').exists() && !root.child('rooms').child($code).child('game/awaiting').exists() && !root.child('rooms').child($code).child('game/reflectionUntil').exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['activity','step','revision']) && ((!data.exists() && newData.child('revision').val() === 1) || (data.exists() && newData.child('revision').val() === data.child('revision').val() + 1) || (newData.child('revision').val() === data.child('revision').val() && newData.child('activity').val() === data.child('activity').val() && newData.child('step').val() === data.child('step').val()))",
+          "activity": { ".validate": "newData.isString() && newData.val().matches(/^(intro|bingo|detective|pair|promise)$/)" },
+          "step": { ".validate": "newData.val() === 0 || newData.val() === 1 || newData.val() === 2 || (newData.val() === 3 && (newData.parent().child('activity').val() === 'intro' || newData.parent().child('activity').val() === 'pair'))" },
+          "revision": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
         "balance": {
           ".write": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists() && root.child('rooms').child($code).child('game/status').val() !== 'ended' && newData.child('open').val() === true && newData.child('id').val() !== data.child('id').val() && newData.child('voters').child(auth.uid).val() === true && newData.child('previousId').val() === data.child('id').val()",
           ".validate": "newData.hasChildren(['id','questionId','used','open']) && newData.child('id').isString() && newData.child('id').val().matches(/^[a-f0-9-]{36}$/) && newData.child('questionId').isString() && newData.child('questionId').val().matches(/^(mountain-sea|sunset-sunrise|summer-winter|praise-alone|walk-table|sun-rain|note-call|song-words|practice-plan|early-late|book-song|food-trip|thanks-action|welcome-listen|verse-story|park-movie)$/) && newData.child('open').isBoolean()",
