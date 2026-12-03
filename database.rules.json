@@ -15,6 +15,7 @@
             ".read": "auth != null && auth.uid === $uid",
             ".validate": "newData.hasChildren(['name','joinedAt'])",
             "name": {
+              ".write": "auth != null && auth.uid === $uid && data.isString() && newData.isString() && (root.child('rooms').child($code).child('game/status').val() === 'lobby' || root.child('rooms').child($code).child('game/status').val() === 'playing')",
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20 && newData.val().matches(/^.+$/) && !newData.val().matches(/^ .*|.* $/)"
             },
             "joinedAt": {

@@ -1,4 +1,5 @@
 import { RoomAmen } from './RoomAmen'
+import { RoomNickname } from './RoomNickname'
 import { JokePanel } from './Amen'
 import { BalanceDialog } from './BalanceDialog'
 import { nextBalanceRound } from './balance-game'
@@ -165,6 +166,8 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
   if (!room) return <section className="panel narrow"><h1>모임방 연결 중</h1><p className="muted" role="status">진행자 화면이 연결되어 있으면 입장이 완료돼요.</p><button className="secondary" onClick={leave}>홈으로</button></section>
 
   const { game, members, settings, mini } = room
+  const displayMini = mini && { ...mini, members: Object.fromEntries(Object.entries(mini.members)
+    .map(([id, name]) => [id, members[id]?.name ?? name])) }
   const balance = room.balance
   const balanceVisible = !!balance?.open && !!balance.voters && balance.id !== dismissedBalance && game.status !== 'ended'
   const miniActive = miniBusy(mini, now)
@@ -270,12 +273,14 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
         <button type="button" className="secondary" disabled={!connected || balancePending} onClick={openBalance}><Waves size={17}/> 밸런스 게임</button></>}<span className="badge"><Users size={15} /> {roster.length}명</span>
         <button className="secondary" onClick={leave}><DoorOpen size={17} /> 홈</button></div>
     </header>
+    {game.status !== 'ended' && members[uid] && <RoomNickname name={members[uid].name} connected={connected}
+      save={name => set(node(`rooms/${code}/members/${uid}/name`), name)}/>}
     {balanceVisible && balance && <BalanceDialog code={code} uid={uid} round={balance} members={members} online={connected}
       nextDisabled={balancePending} next={() => void startBalance()} close={dismissBalance} nominationNotice={nominationNotice}/>}
     {!connected || (!host && !hostOnline) ? <p className="notice" role="status"><WifiOff size={17} />{!connected ? '인터넷 연결이 복구되면 화면이 갱신돼요.' : '진행자가 다시 연결되면 차례를 이어갈 수 있어요.'}</p> : null}
     {error && <p className="notice" role="alert">{error}</p>}
     {partnerNotice && <p className="notice card-partner egg-unlock-notice" role="status">숨겨진 일곱 번째 카드가 발견되었습니다!</p>}
-    {game.status !== 'ended' && (miniActive || miniVisible || (mini && mini.id !== dismissedMini)) && <MiniPanel mini={mini} uid={uid} host={host}
+    {game.status !== 'ended' && (miniActive || miniVisible || (mini && mini.id !== dismissedMini)) && <MiniPanel mini={displayMini} uid={uid} host={host}
       blocked={miniBlocked} presence={presence} revision={game.rev} connected={available} now={now} pending={miniPending}
       applied={!!mini && room.miniApplied === mini.id} dismiss={() => { setMiniVisible(false); setDismissedMini(mini?.id) }}
       send={command => {
@@ -380,6 +385,6 @@ export function RoomView({ session, leave }: { session: Session; leave: () => vo
     </section>}
     {host && <Admin code={code} room={room} queue={queue} presence={presence} bank={bank(room, true)} now={now} disabled={!available}
       offlineFor={id => offline.current[id] ? localNow - offline.current[id] : 0} edit={edit} run={run} leave={leave} />}
-    {game.status !== 'ended' && !game.question && !game.event && !game.reflectionUntil && !game.paused && <JokePanel />}
+    {game.status !== 'ended' && !game.question && !game.event && !game.reflectionUntil && !game.paused && <JokePanel showRapTrack />}
   </>
 }

@@ -37,6 +37,14 @@ test('rules enforce room isolation, host ownership, turn requests, credit limits
   await assertSucceeds(update(path('host', room), { 'members/guest': { name: '게스트', joinedAt: 2 },
     'members/second': { name: '둘째', joinedAt: 3 }, 'game/current': 'guest', 'game/status': 'playing', 'game/rev': 1 }))
   await assertSucceeds(get(path('guest', room)))
+  const guestName = `${room}/members/guest/name`
+  await assertFails(set(path('outside', guestName), '도용'))
+  await assertFails(set(path('second', guestName), '도용'))
+  await assertFails(set(path('guest', guestName), ' '))
+  await assertFails(set(path('guest', guestName), '가'.repeat(21)))
+  await assertFails(set(path('guest', guestName), null))
+  await assertFails(set(path('guest', `${room}/members/guest/joinedAt`), 4))
+  await assertSucceeds(set(path('guest', guestName), '새 닉네임'))
   await assertFails(set(path('guest', `${room}/game/remaining`), 5))
   await assertFails(set(path('guest', `${room}/weeklyPractice`), '이번 주 함께 기도하기'))
   await assertSucceeds(set(path('host', `${room}/weeklyPractice`), '이번 주 함께 기도하기'))

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
+import { chanbitTrack } from '../src/chanbit-track.ts'
 
 // Local renderer. Install sherpa-onnx-node in the runtime directory and unpack the
 // Supertonic 3 INT8 model separately. The website only needs the generated WAVs.
@@ -24,11 +25,15 @@ const tts = new OfflineTts({
   },
 })
 
-const generationConfig = new GenerationConfig({ sid: 5, numSteps: 8, speed: 1.20, extra: { lang: 'ko' } })
-const clips = JSON.parse(readFileSync(join(output, 'manifest.json'), 'utf8')).filter(clip => clip.voice === 'chanbit')
+const studio = process.argv.includes('--studio')
+const clips = studio ? chanbitTrack.verses.map((text, index) => ({ id: `chanbit-studio-${index}`, text })) :
+  JSON.parse(readFileSync(join(output, 'manifest.json'), 'utf8')).filter(clip => clip.voice === 'chanbit')
+const generationConfig = new GenerationConfig(studio
+  ? { sid: 7, numSteps: 12, speed: 1.04, extra: { lang: 'ko' } }
+  : { sid: 5, numSteps: 8, speed: 1.20, extra: { lang: 'ko' } })
 if (!clips.length) throw Error('The manifest contains no Chanbit lines.')
 for (const { id, text } of clips) {
-  const { samples, sampleRate } = tts.generate({ text: text + '.', generationConfig })
+  const { samples, sampleRate } = tts.generate({ text: studio ? text : text + '.', generationConfig })
   if (!samples.length || !writeWave(join(output, id + '.wav'), { samples, sampleRate })) throw Error('Could not render ' + id)
 }
-console.log(`Rendered ${clips.length} Korean rap lines with Supertonic M1.`)
+console.log(`Rendered ${clips.length} Korean rap parts with Supertonic ${studio ? 'M3' : 'M1'}.`)

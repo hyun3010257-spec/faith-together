@@ -83,6 +83,11 @@
 .stage-track { display: grid; gap: 3px; font-size: .8rem; }
 .stage-track select { width: 100%; color: #24193e; background: #f2ebfc; }
 .stage-info small { display: block; }
+.room-rap { margin-top: 12px; }
+.room-rap h2 { display: flex; align-items: center; gap: 8px; }
+.room-rap audio { display: block; width: min(100%, 440px); }
+.room-rap details { margin: 10px 0; }
+.room-rap .rap-card { margin-top: 10px; }
 .stage-controls { flex-wrap: wrap; gap: 7px; }
 .stage-controls .secondary { background: #f2ebfc; color: #302145; border-color: #ddd0f1; }
 .rap-card .stage-close { position: absolute; inset: 7px 7px auto auto; background: #f6ecff; color: #38274e; }

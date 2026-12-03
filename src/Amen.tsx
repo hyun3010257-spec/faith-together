@@ -4,6 +4,7 @@ import { amenGroups, bibleLines, dialogues, jokes } from './amen-data'
 import { CharacterArt, characters, type Character, type CharacterPose } from './Characters'
 import type { Mood } from './AmenArt'
 import { StageCard } from './StageCard'
+import { chanbitTrack } from './chanbit-track'
 import { drawPerformance, stageActs, type Performance, type StageAct } from './stage-music'
 import { fetchKoreanVoice, playJokeBeat, startVoice, voiceDuration } from './korean-voice'
 import { soundContext } from './ui'
@@ -187,24 +188,52 @@ export function AmenMascot({ event, token, silent = false, quiet = false }: { ev
   </aside>
   return <MascotMessage cue={signal.cue} dismiss={signal.clear} />
 }
-export function JokePanel() {
+export function JokePanel({ showRapTrack = false }: { showRapTrack?: boolean }) {
   const [joke, setJoke] = useState<JokeData>()
   const [jokeAudio, setJokeAudio] = useState<AudioContext>()
   const [performance, setPerformance] = useState<Performance>()
+  const rapAudio = useRef<HTMLAudioElement>(null)
+  useEffect(() => {
+    const audio = rapAudio.current
+    return () => audio?.pause()
+  }, [showRapTrack])
   const icons = { yechan: Mic2, dancer: Music2, dj: Headphones }
-  const acts = Object.keys(stageActs) as StageAct[]
-  return <section className="panel amen-jokes">
-    <h2>랜덤 아재개그</h2>
-    <div className="button-row">
-      <button type="button" className="secondary" onClick={() => { setPerformance(undefined); setJokeAudio(soundContext()); setJoke(drawJoke()) }}><Laugh size={17}/> 개그 듣기</button>
-      {acts.map(act => {
-        const Icon = icons[act]
-        return <button type="button" className="secondary" key={act} onClick={() => { setJoke(undefined); setPerformance(drawPerformance(act, performance)) }}>
-          <Icon size={17}/> {characters[act][0]} {stageActs[act].title} 보기
-        </button>
-      })}
-    </div>
-    {joke && <Joke key={joke.id} value={joke} audio={jokeAudio} onDone={() => setJoke(undefined)}/>}
-    {performance && <StageCard key={performance.id} performance={performance} change={setPerformance} close={() => setPerformance(undefined)}/>}
-  </section>
+  const acts = (Object.keys(stageActs) as StageAct[]).filter(act => !showRapTrack || act !== 'yechan')
+  function openStage(act: StageAct) {
+    rapAudio.current?.pause()
+    setJoke(undefined)
+    setPerformance(drawPerformance(act, performance))
+  }
+  const stage = performance && <StageCard key={performance.id} performance={performance} change={setPerformance} close={() => setPerformance(undefined)}/>
+  const separateStage = showRapTrack && performance?.act === 'yechan'
+  return <>
+    <section className="panel amen-jokes">
+      <h2>랜덤 아재개그</h2>
+      <div className="button-row">
+        <button type="button" className="secondary" onClick={() => {
+          rapAudio.current?.pause()
+          setPerformance(undefined)
+          setJokeAudio(soundContext())
+          setJoke(drawJoke())
+        }}><Laugh size={17}/> 개그 듣기</button>
+        {acts.map(act => {
+          const Icon = icons[act]
+          return <button type="button" className="secondary" key={act} onClick={() => openStage(act)}>
+            <Icon size={17}/> {characters[act][0]} {stageActs[act].title} 보기
+          </button>
+        })}
+      </div>
+      {joke && <Joke key={joke.id} value={joke} audio={jokeAudio} onDone={() => setJoke(undefined)}/>}
+      {!separateStage && stage}
+    </section>
+    {showRapTrack && <section className="panel room-rap">
+      <h2><Mic2 size={20}/> 찬빛 랩 듣기</h2>
+      <p>〈{chanbitTrack.title}〉</p>
+      <audio ref={rapAudio} controls preload="none" aria-label={`찬빛 랩 ${chanbitTrack.title}`}
+        src={`${import.meta.env.BASE_URL}voices/${chanbitTrack.file}`} onPlay={() => { setJoke(undefined); setPerformance(undefined) }}/>
+      <details><summary>가사 보기</summary>{chanbitTrack.verses.map(verse => <p key={verse}>{verse}</p>)}</details>
+      <button type="button" className="secondary" onClick={() => openStage('yechan')}>MC 찬빛 랩 보기</button>
+      {separateStage && stage}
+    </section>}
+  </>
 }

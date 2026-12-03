@@ -156,12 +156,27 @@ try {
     await button(page, '준비 완료').click()
   }
   await Promise.all([join(guest, decoded.data, '하늘', false), join(other, base, '바다', true)])
+  await button(guest, '내 닉네임 바꾸기').click()
+  assert.equal(await guest.getByLabel('새 닉네임').inputValue(), '하늘')
+  await guest.getByLabel('새 닉네임').fill('  새하늘  ')
+  await button(guest, '닉네임 저장').click()
+  for (const page of [host, guest, other]) await visible(page.getByRole('list').getByText('새하늘', { exact: true }))
+  await guest.reload()
+  await visible(guest.getByRole('list').getByText('새하늘', { exact: true }))
+  await button(guest, '내 닉네임 바꾸기').click()
+  await guest.getByLabel('새 닉네임').fill('하늘')
+  await button(guest, '닉네임 저장').click()
+  await visible(host.getByRole('list').getByText('하늘', { exact: true }))
   for (const page of [host, guest, other]) {
     assert.equal(await page.locator('.sharing-grid td').count(), 36)
     assert.equal(await button(page, '주사위 굴리기').count(), 0)
     await visible(page.getByRole('heading', { name: '랜덤 아재개그', exact: true }))
   }
   const jokeVoice = guest.waitForResponse(response => /\/voices\/joke-\d+\.wav$/.test(response.url()) && response.ok())
+  const rapPlayer = guest.getByLabel('찬빛 랩 우리의 걸음')
+  await visible(guest.getByRole('heading', { name: '찬빛 랩 듣기', exact: true }))
+  await rapPlayer.evaluate(player => { player.load() })
+  await guest.waitForFunction(() => document.querySelector('.room-rap audio')?.duration > 15)
   await button(guest, '개그 듣기').click()
   await jokeVoice
   await button(guest, '정답 공개').click()
