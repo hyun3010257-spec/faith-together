@@ -198,7 +198,7 @@ export function AmenMascot({ event, token, silent = false, quiet = false }: { ev
   </aside>
   return <MascotMessage cue={signal.cue} dismiss={signal.clear} />
 }
-export function JokePanel({ showRapTrack = false }: { showRapTrack?: boolean }) {
+export function JokePanel({ showRapTrack = false, suspended = false }: { showRapTrack?: boolean; suspended?: boolean }) {
   const [joke, setJoke] = useState<JokeData>()
   const [jokeAudio, setJokeAudio] = useState<AudioContext>()
   const [jokeInterrupted, setJokeInterrupted] = useState(false)
@@ -208,6 +208,12 @@ export function JokePanel({ showRapTrack = false }: { showRapTrack?: boolean }) 
     const audio = rapAudio.current
     return () => audio?.pause()
   }, [showRapTrack])
+  useEffect(() => {
+    if (!suspended) return
+    rapAudio.current?.pause()
+    setJokeInterrupted(true)
+    setPerformance(undefined)
+  }, [suspended])
   const icons = { yechan: Mic2, dancer: Music2, dj: Headphones }
   const acts = Object.keys(stageActs) as StageAct[]
   function openStage(act: StageAct) {
@@ -215,7 +221,7 @@ export function JokePanel({ showRapTrack = false }: { showRapTrack?: boolean }) 
     setJokeInterrupted(true)
     setPerformance(drawPerformance(act, performance))
   }
-  return <>
+  return <div hidden={suspended}>
     <section className="panel amen-jokes">
       <h2>랜덤 아재개그</h2>
       <div className="button-row">
@@ -246,5 +252,5 @@ export function JokePanel({ showRapTrack = false }: { showRapTrack?: boolean }) 
         <ChanbitScore/>
       </details>
     </section>}
-  </>
+  </div>
 }

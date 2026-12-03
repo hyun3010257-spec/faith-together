@@ -37,7 +37,7 @@ function Wheel({ mini, revealed, now, members }: { mini: Mini; revealed: boolean
     </div>
     <ol className="mini-wheel-key">{mini.roster.map((uid, i) => <li key={uid}>
       <span className="mini-wheel-number" style={{ background: swatches[i % swatches.length] }}>{i + 1}</span>
-      {members?.[uid] && <RoomAvatar {...members[uid]}/>} {mini.members[uid]}
+      {members?.[uid] && <RoomAvatar {...members[uid]}/>}<span>{mini.members[uid]}</span>
     </li>)}</ol>
   </div>
 }
@@ -159,7 +159,9 @@ export function MiniPanel({ mini, uid, host, revision, blocked, connected, now, 
       </ul>}
       {shown && <div className="mini-result" aria-live="polite">
         <h3>{mini.purpose === 'next' ? '다음 카드 선택자' : mini.purpose === 'presenter' ? '다음 발표자' : '최종 순서'}</h3>
-        <ol>{((mini.purpose === 'next' || mini.purpose === 'presenter') ? mini.order?.slice(0, 1) : mini.order)?.map(id => <li key={id}>{mini.members[id]}</li>)}</ol>
+        <ol>{((mini.purpose === 'next' || mini.purpose === 'presenter') ? mini.order?.slice(0, 1) : mini.order)?.map(id => <li key={id}>
+          <div className="mini-result-person">{mini.kind === 'roulette' && members?.[id] && <RoomAvatar {...members[id]}/>}<span>{mini.members[id]}</span></div>
+        </li>)}</ol>
         {!local && owner && mini.purpose !== 'presenter' && mini.purpose !== 'fun' && <button type="button" className="primary spaced" disabled={!allowed || blocked || applied}
           onClick={() => send({ kind: 'apply', id: mini.id, stamp: fresh() })}>
           <ListOrdered size={17}/>{applied ? '모임에 적용됨' : '이 순서로 진행하기'}

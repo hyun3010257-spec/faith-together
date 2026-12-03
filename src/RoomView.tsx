@@ -432,7 +432,7 @@ export function RoomView({ session, leave, background, setAppearance }: {
     </section>}
     {host && <Admin code={code} room={room} queue={queue} presence={presence} bank={bank(room, true)} now={now} disabled={!available}
       offlineFor={id => offline.current[id] ? localNow - offline.current[id] : 0} edit={edit} run={run} leave={leave} />}
-    {game.status !== 'ended' && !game.question && !game.event && !game.reflectionUntil && !game.paused && <JokePanel showRapTrack />}
+    {game.status !== 'ended' && <JokePanel showRapTrack suspended={!!(game.question || game.event || game.reflectionUntil || game.paused)}/>}
     {game.status !== 'ended' && <RoomJoinNotice members={members} uid={uid}/>}
   </>
 }
